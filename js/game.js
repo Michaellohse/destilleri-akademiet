@@ -71,7 +71,7 @@
     { id: 'festival', name: 'Stand på festival', icon: '🎪', cost: 110, kend: 35, rep: 5, req: 'm2' },
     // Events i butikken og smagehuset: markedsføres som kampagner og giver flere gæster i nogle minutter
     { id: 'ev_smag', ev: true, name: 'Smagning i weekenden', icon: '🥃', cost: 30, kend: 4, rep: 2, mult: 3, mins: 3, req: 'm2', need: () => owns('butik'), why: 'Kræver et smagerum' },
-    { id: 'ev_tour', ev: true, name: 'Rundvisning i destilleriet', icon: '🚶', cost: 45, kend: 6, rep: 3, mult: 2.5, mins: 5, req: 'm2', need: () => owns('butik') && staffAt('smagerum').length > 0, why: 'Kræver en medarbejder i smagerummet' },
+    { id: 'ev_tour', ev: true, name: 'Rundvisning i destilleriet', icon: '🚶', cost: 45, kend: 6, rep: 3, mult: 2.5, mins: 5, req: 'm2', need: () => owns('butik') && staffAt('smagerum').length > 0, why: 'Kræver en medarbejder i smagehuset' },
     { id: 'ev_rel', ev: true, name: 'Releasefest for en ny batch', icon: '🎉', cost: 70, kend: 10, rep: 4, mult: 4, mins: 3, req: 'm2', need: () => owns('butik') && G().stats.releases > 0, why: 'Kræver en lanceret batch' }
   ];
   // Merch i butikken: man køber et lager ind og sælger til gæsterne
@@ -104,7 +104,7 @@
     destil: { name: 'Destillationshallen', icon: '⚗️', skill: 'dist', max: 2, req: 'l10', ok: () => built('destil'), eff: 'Hver ⭐ i destillation gør destillationen 5 % hurtigere og giver +1 % kvalitet.' },
     romhal: { name: 'Romhallen', icon: '🌴', skill: 'dist', max: 2, req: 'l14', ok: () => built('romhal'), eff: 'Hver ⭐ i destillation gør romgærkarrene og kolonnen 5 % hurtigere.' },
     fadlager: { name: 'Fadlageret', icon: '🛢️', skill: 'cask', max: 1, req: 'l13', ok: () => built('fadlager'), eff: 'Hver ⭐ i fade mindsker englenes andel med 15 %, og prøverne fra fadet bliver mere præcise.' },
-    smagerum: { name: 'Smagerummet', icon: '🥂', skill: 'service', max: 2, req: 'm3', ok: () => owns('butik'), eff: 'Værten holder smagningerne og kan tage sig af 6 gæster ad gangen (uden vært: 2). Værter har færdigheder: 📖 Fortæller, 👃 Smagsnoter, 💰 Sælger og 🤝 Vært. Med en vært kan du holde rundvisninger.' },
+    smagerum: { name: 'Smagehuset', icon: '🥂', skill: 'service', max: 2, req: 'm3', ok: () => owns('butik'), eff: 'Værten holder smagningerne og kan tage sig af 6 gæster ad gangen (uden vært: 2). Værter har færdigheder: 📖 Fortæller, 👃 Smagsnoter, 💰 Sælger og 🤝 Vært. Med en vært kan du holde rundvisninger.' },
     marketing: { name: 'Marketing', icon: '📣', skill: 'sales', max: 2, req: 'm2', ok: () => built('butikhus'), eff: 'Kører kampagner af sig selv, så kendskabet holdes oppe på det mål, du vælger. Lancerer nye partier, når du selv har gjort det 3 gange. Bestillinger fra ordretavlen leverer du altid selv. Hver ⭐ i salg giver mere ud af hver kampagne.' },
     butik: { name: 'Butikken', icon: '🛍️', skill: 'sales', max: 1, req: 'm3', ok: () => owns('shop'), eff: 'Hver ⭐ i salg får 8 % flere gæster til at købe, også merch.' },
     bar: { name: 'Baren', icon: '🍸', skill: 'service', max: 1, req: 'm3', ok: () => built('bar'), eff: 'Bartenderen skænker glas i baren. Uden bartender er baren lukket. Med en bartender går gæsterne også selv hen i baren, når der er en ledig barstol.' },   // 2.2 BAR
@@ -240,7 +240,7 @@
     { id: 'qguest', t: 'Få 100 gæster på besøg', r: 30, ok: g => g.stats.guests >= 100, p: g => [g.stats.guests, 100] },
     { id: 'qmerch', t: 'Sælg 20 stykker merch i butikken', r: 25, ok: g => g.stats.merchSold >= 20, p: g => [g.stats.merchSold, 20] },
     { id: 'qbus', t: 'Byg en busholdeplads ved parkeringen', r: 30, ok: () => vlvOf('parkering') >= 3 },
-    { id: 'qlounge', t: 'Opgradér smagerummet til en lounge', r: 40, ok: () => vlvOf('butik') >= 3 },
+    { id: 'qlounge', t: 'Opgradér smagehuset til en lounge', r: 40, ok: () => vlvOf('butik') >= 3 },
     { id: 'qstaff', t: 'Hav 3 medarbejdere', r: 30, ok: g => g.staff.length >= 3, p: g => [g.staff.length, 3] },
     { id: 'qblend', t: 'Lav 3 blends', r: 40, ok: g => g.stats.blends >= 3, p: g => [g.stats.blends, 3] }
   ];
@@ -311,13 +311,13 @@
     d_sol: { w: 2, h: 1, s: 0.6, zones: ['yard'], max: 4 }
   };
   const isDecor = t => !!(eqById[t] && eqById[t].decor);
-  // Stemning fra pynt: op til +30 % flere gæster i smagerummet
+  // Stemning fra pynt: op til +30 % flere gæster i smagehuset
   const mood = () => G().objs.reduce((s, o) => s + (isDecor(o.type) ? eqById[o.type].mood || 0 : 0), 0);
   const moodFactor = () => 1 + Math.min(0.3, mood() / 100);
   const ZONE_WHY = {
     destil: 'Destillationsudstyr skal stå i destillationshallen, som er brand- og ATEX-sikret.',
     fadlager: 'Fadene skal ligge i fadlageret, hvor det er køligt og fugtigt, og temperaturen kun svinger langsomt.',
-    smagehus: 'Smagerummet og smagebordene hører til i smagehuset, hvor guiden fortæller.',
+    smagehus: 'Smagerum og smageborde hører til i smagehuset, hvor guiden fortæller.',
     butikhus: 'Butiksdisken og hylderne hører til i butikken ved porten, gæsternes ankomst og sidste stop.',
     bryghus: 'Brygudstyret skal stå i bryghuset med afløb i gulvet og let rengøring.',
     romhal: 'Kolonneapparatet er meget højt og skal stå i romhallen.',
@@ -579,7 +579,7 @@
     { id: 'm1', br: 'mkt', icon: '📖', name: 'Historiefortæller', desc: 'Kampagner giver 25 % mere kendskab.', req: 'm1' },
     { id: 'm4', br: 'mkt', icon: '🖋️', name: 'Gode produkttekster', desc: 'Webshoppen sælger 10 % oftere. Klare tekster om smag og råvarer, uden løfter om fest, sundhed eller succes, holder sig inden for reklamereglerne og giver tillid.', req: 'm2' },   // 2.2 XP
     { id: 'm2', br: 'mkt', icon: '📰', name: 'Pressekontakter', desc: 'Kendskabet falder halvt så hurtigt.', req: 'm2', needs: 'm1' },
-    { id: 'm3', br: 'mkt', icon: '🥂', name: 'Vært i smagerummet', desc: '15 % flere gæster i smagerummet.', req: 'm3', needs: 'm2' },
+    { id: 'm3', br: 'mkt', icon: '🥂', name: 'Vært i smagehuset', desc: '15 % flere gæster i smagehuset.', req: 'm3', needs: 'm2' },
     { id: 'f4', br: 'biz', icon: '🧠', name: 'Lærenem', desc: 'Frisk viden giver op til +20 % på priserne i stedet for +15 %. Når du repeterer med jævne mellemrum, husker du det, du har lært.', req: 'l1' },   // 2.2 XP
     { id: 'f5', br: 'biz', icon: '🗣️', name: 'Produktkendskab', desc: 'Bestillinger betaler 5 % mere. Når du kan forklare kunden om malt, humle og gær, tør kunden betale for kvaliteten.', req: 'l4' },   // 2.2 XP
     { id: 'f1', br: 'biz', icon: '🤝', name: 'Forhandler', desc: 'Grossisten køber 50 % mere og betaler 50 % af værdien i stedet for 45 %.', req: 'm3' },
@@ -604,7 +604,7 @@
     kender: { icon: '🥃', name: 'Whisky- og romkendere', desc: 'Whisky og lagret rom er 10 % mere værd. Smagninger giver 50 % mere kendskab.', skus: WHISKY.concat(['rum_lagret']), val: 1.1, camp: 'smagning' },
     gave: { icon: '🎁', name: 'Gavekøbere', desc: 'Navngivne batches er 15 % mere værd, og webshoppen sælger 10 % oftere.', named: 1.15, web: 1.1 },
     ol: { icon: '🍺', name: 'Ølentusiaster', desc: 'Øl er 20 % mere værd. Festivaler giver 50 % mere kendskab.', skus: ['beer_pils', 'beer_ipa'], val: 1.2, camp: 'festival' },
-    lokal: { icon: '🏡', name: 'Lokale og turister', desc: '20 % flere gæster i smagerummet.', visit: 1.2 }
+    lokal: { icon: '🏡', name: 'Lokale og turister', desc: '20 % flere gæster i smagehuset.', visit: 1.2 }
   };
   const STYLES = {
     premium: { icon: '🎩', name: 'Premium og klassisk', desc: '+12 % pris, men 15 % færre salg.', price: 1.12, chance: 0.85 },
@@ -898,7 +898,7 @@
     log(`🔗 ${PIPE_NAME[p.kind][0].toUpperCase() + PIPE_NAME[p.kind].slice(1)} mellem ${eqById[p.a].name.toLowerCase()} og ${eqById[p.b].name.toLowerCase()}`);
     sound('buy'); toast(`🔗 Forbundet: ${eqById[p.a].name} → ${eqById[p.b].name}`);
     if (!had && hasLine()) { addTip('📋', 'Bryghuset er forbundet. Åbn ⏳ Processer, og tryk NY PLAN for at lade bryghuset brygge selv.', { plan: true }); confetti(); }
-    if (!hadD && hasDistLine()) { addTip('📋', 'Destilleriet er forbundet. Åbn ⏳ Processer, og tryk DESTILLATIONSPLAN for at lade whisky, rom eller gin køre af sig selv.', { dplan: true }); confetti(); }
+    if (!hadD && hasDistLine()) { addTip('📋', 'Destilleriet er forbundet. Åbn ⏳ Processer, og tryk 📋 PLAN under Destilleriet for at lade whisky, rom eller gin køre af sig selv.', { dplan: true }); confetti(); }
     DA.save(); DA.renderTop(); refreshAll(true);
   }
   function unPipe(k) {
@@ -915,7 +915,7 @@
   }
   function autoTabHTML(focusId) {
     const g = G();
-    const grp = (title, key, ok, planBtn) => `<div class="bm-card ${ok ? 'owned' : 'buy'} ${focusId === (key === 'brew' ? 'line' : key === 'dist' ? 'distline' : '') ? 'hl' : ''}"><span class="bm-icon">${key === 'brew' ? '⚙️' : '⚗️'}</span><div class="bm-body"><b>${title}</b><small>Køb forbindelserne én ad gangen. ${key === 'brew' ? 'Kernen: silo → mølle → mæskekar → gærkar → aftapning → flaskereol.' : key === 'dist' ? 'Kernen: gærkar → wash still → spirit still.' : 'Rum, melasse og blending.'}</small>`
+    const grp = (title, key, ok, planBtn) => `<div class="bm-card ${ok ? 'owned' : 'buy'} ${focusId === (key === 'brew' ? 'line' : key === 'dist' ? 'distline' : '') ? 'hl' : ''}"><span class="bm-icon">${key === 'brew' ? '⚙️' : '⚗️'}</span><div class="bm-body"><b>${title}</b><small>Køb forbindelserne én ad gangen. ${key === 'brew' ? 'Kernen: silo → mølle → mæskekar → gærkar → aftapning → flaskereol.' : key === 'dist' ? 'Kernen: gærkar → råbrændingskedel → finbrændingskedel.' : 'Rum, melasse og blending.'}</small>`
       + PIPE_OK.filter(p => p.grp === key).map(p => { const k = pkey(p), on = g.pipes.includes(k), rdy = pipeReady(p);
         return `<div class="pipe-row"><span>${rdy ? '' : '🔒 '}${pipeLbl(p)} <small class="muted">(${PIPE_NAME[p.kind]})</small></span>${on ? `<button class="btn small ghost" data-unpipe="${k}">frakobl</button>` : pipeLocked() ? PIPE_LOCK : `<button class="btn small ${rdy && S().coins >= p.cost ? 'green' : 'ghost'}" data-pipe="${k}" ${rdy && S().coins >= p.cost ? '' : 'disabled'}>${p.cost} <i class=coin-ic></i></button>`}</div>`; }).join('')
       + (planBtn ? `<small class="bm-where">${planBtn}</small>` : '') + '</div></div>';
@@ -973,8 +973,8 @@
     { id: 'solceller', icon: '☀️', name: 'Solceller og varmegenvinding', cost: 1200, needTxt: 'Kræver 3 bygninger', desc: 'Driften af bygningerne koster det halve.', need: () => G().sections.length >= 3 },
     { id: 'stortank', icon: '⚖️', name: 'Stor blendetank', cost: 1500, needTxt: 'Kræver blendetank og lektionen Opskalering', desc: 'Blendetanken får dobbelt kapacitet: op til 8 fade i ét blend (spredningen falder med √n).', need: () => owns('blendetank') && DA.isDone('l30') },   // F7b-hook
     { id: 'lagerhus', icon: '🏬', name: 'Lagerhus', cost: 1800, needTxt: 'Kræver en flaskereol', max: 3, desc: '+200 pladser på lageret pr. niveau.', need: () => owns('lagerreol') },
-    { id: 'flaske', icon: '🍾', name: 'Eget flaskedesign', cost: 6000, needTxt: 'Kræver en lanceret batch', max: 3, desc: 'Alle dine flasker er 10 % mere værd pr. niveau (fx præget glas, så en signaturprop og en gaveæske).', need: () => G().stats.releases > 0 },
-    { id: 'museum', icon: '🏛️', name: 'Destillerimuseum', cost: 2500, needTxt: 'Kræver en udvidet butik', max: 3, desc: 'Pr. niveau: 30 % flere gæster, 3 <i class=coin-ic></i> i entré pr. gæst og én plads mere i smagerummet.', need: () => built('butikhus') && lvOf('butikhus') >= 1 },
+    { id: 'flaske', icon: '🍾', name: 'Eget flaskedesign', cost: 6000, needTxt: 'Kræver en lanceret batch', max: 3, desc: 'Alle dine flasker er 10 % mere værd pr. niveau (fx præget glas, en signaturprop og en gaveæske).', need: () => G().stats.releases > 0 },
+    { id: 'museum', icon: '🏛️', name: 'Destillerimuseum', cost: 2500, needTxt: 'Kræver en udvidet butik', max: 3, desc: 'Pr. niveau: 30 % flere gæster, 3 <i class=coin-ic></i> i entré pr. gæst og én plads mere i smagehuset.', need: () => built('butikhus') && lvOf('butikhus') >= 1 },
     { id: 'fadlager2', icon: '🏚️', name: 'Stort fadlager på landet', cost: 12000, needTxt: 'Kræver en fadreol', max: 3, desc: 'Plads til 12 fade mere pr. niveau uden at bygge reoler.', need: () => owns('fadlager') },
     { id: 'pfade', icon: '🛢️', name: 'Aftale om premium-fade', cost: 15000, needTxt: 'Kræver 10 fyldte fade', desc: 'Fade fra de bedste sherry-kældre og bourbon-destillerier: +5 % kvalitet på alt, der lagres.', need: () => G().stats.casks >= 10 },
     { id: 'kontor', icon: '🌍', name: 'Eksportkontor', cost: 25000, needTxt: 'Kræver eksportaftalen', max: 3, desc: 'Eksportordrer betaler mere pr. niveau og kommer oftere.', need: () => hasInv('eksport') },
@@ -1470,7 +1470,7 @@
   const orderSkuOk = (d, l) => d.anyWh ? l.sku.startsWith('whisky') : l.sku === d.sku;
   // F6-B18: vurdering af et parti mod en profilordre: match, krav, fejl og prisfaktor
   function profJudge(d, l) {
-    const p = l.prof; if (!d.mal || !p || !p.ax) return { m: 1, ok: true, why: '', f: 1 };
+    const p = l.prof; if (!d.mal || !p || !p.ax) return { m: 1, pct: null, ok: true, why: '', f: 1 };   // F22-RET: pct null = partiet har ingen smagsprofil
     const m = Profile.match(p, d.mal), pct = Math.round(m * 100), nm = { F: 'frugt', S: 'sødme', KR: 'krydderi', R: 'røg', K: 'korn', M: 'mundfølelse' };
     const bad = (d.krav || []).filter(k => k[1] === '>=' ? p.ax[k[0]] < k[2] : p.ax[k[0]] > k[2]), fl = Object.keys(p.flt || {}).filter(f => p.flt[f] >= 1);
     let why = '';
@@ -1481,6 +1481,7 @@
     return { m, pct, ok: !why, why, miss, f: why ? 1 : 1 + (d.bonus || 0.2) * clamp((m - 0.75) / 0.20, 0, 1) };   // F8 (ØK): p_bar belønner let/frugtig stil (hybrid) med 0,5
   }
   // 2.2 FX10 (NY3 B4): "Match 95 % ❌" så selvmodsigende ud. Nu: ✅, eller "· ⚠️ mangler: frugt ≥ 5" i orange
+  const pjMatch = (pj, b) => pj.pct == null ? 'ingen smagsprofil endnu' : `match ${b ? `<b>${pj.pct} %</b>` : `${pj.pct} %`}`;   // F22-RET: aldrig "match undefined %"
   const pjTag = pj => pj.ok ? ' ✅' : ` · <span class="pj-miss">⚠️ mangler: ${pj.miss || 'et krav'}</span>`;
   const orderLots = d => G().stock.filter(l => orderSkuOk(d, l) && l.rel !== false && (d.spc || !resOrd(l)) && (!d.mal || profJudge(d, l).ok) && (!d.prof || l.profile === d.prof) && (!d.minAge || (d.spc ? (l.age || 0) >= d.minAge - 1e-6 : (l.kael && (l.kaelY || 0) >= 2 && (l.age || 0) >= d.minAge))) && l.q >= STAR_Q[d.minStars || 1] - 1e-9);
   const orderHave = d => orderLots(d).reduce((s, l) => s + l.qty, 0);
@@ -1551,7 +1552,7 @@
     return `<div class="oc spc ${ok ? 'ready' : ''}"><div class="oc-top"><small class="cust">${d.customer}</small><em class="oc-tag spc">🎩 Særlig bestilling</em></div>
       <div class="oc-mid"><span class="spc-wh">${window.Wheel ? Wheel.svg(lot ? lot.prof : sgStd(), { size: 'small', target: d.mal }) : ''}</span><div><b>${d.qty} × ${d.minAge}-årig whisky</b><small>${d.text}</small></div></div>
       <small class="oc-req">Mindst <b>${d.minAge} år</b> · match mindst 70 %${kr ? ` · ${kr}` : ''} · <span class="stars">${'★'.repeat(d.minStars)}${'☆'.repeat(5 - d.minStars)}</span></small>
-      <small class="oc-prof">🎯 ${pj ? `Bedste parti: match <b>${pj.pct} %</b>${pj.ok ? ' ✅' : ` · <span class="pj-miss">⚠️ ${pj.why}</span>`}` : (g.stock.some(l => orderSkuOk(d, l) && l.rel === false) ? 'Du har tappet whisky, der venter på lancering. Lancér den under 🍾 Lager, så kan kunden smage den.' : spcNow(o, cs, old, plan))}</small>
+      <small class="oc-prof">🎯 ${pj ? `Bedste parti: ${pjMatch(pj, 1)}${pj.ok ? (pj.pct == null ? '' : ' ✅') : ` · <span class="pj-miss">⚠️ ${pj.why}</span>`}` : (g.stock.some(l => orderSkuOk(d, l) && l.rel === false) ? 'Du har tappet whisky, der venter på lancering. Lancér den under 🍾 Lager, så kan kunden smage den.' : spcNow(o, cs, old, plan))}</small>
       <small class="spc-pay">💰 Dobbelt pris: ${est !== spcEst(d) ? `ca. <b>${est}</b> <i class=coin-ic></i> for dit bedste parti (med smagsbonus)` : `fra ca. <b>${est}</b> <i class=coin-ic></i> + op til 50 % smagsbonus`} · forskud <b>${fk}</b> betalt · rest ved levering</small>
       ${plan || cs.length ? `<small class="spc-fad">🛢️ ${plan ? '📋 Planen laver whiskyen. ' : ''}${cs.length ? `${cs.length} ${cs.length === 1 ? 'fad modner' : 'fade modner'} til kunden · ${num(old, 1)}/${d.minAge} år` : ''}</small>` : ''}
       ${ok && left <= 0 ? '<small class="spc-late">⏰ <b>Fristen er nået.</b> Kunden venter kun, fordi whiskyen står klar. Lever nu.</small>' : ''}${ok ? '' : `<div class="oc-tbar ${pct < 25 ? 'low' : ''}"><i style="width:${pct}%"></i></div><small class="oc-time">⏳ ${tid} · overskrides fristen, beholder du forskuddet, men får ingen restbetaling</small>`}
@@ -1586,7 +1587,7 @@
   }
   const parkBoxHTML = () => { const lv = parkLv(), L = VLV.parkering[lv - 1], nx = VLV.parkering[lv]; return `<div class="grow-box"><b>🅿️ Parkering ved vejen${L ? `: ${L.name}` : ''}</b><small>${L ? L.desc : 'Uden parkering kommer kun gående og cyklister, højst én gæst ad gangen.'}</small>${nx ? `<small>Næste: ${nx.name}. ${nx.desc}</small><button class="btn ${S().coins >= parkCost() ? 'green' : 'ghost'} wide" data-park="1" ${S().coins >= parkCost() ? '' : 'disabled'}>${lv ? 'UDVID' : 'KØB'} · ${parkCost()} <i class=coin-ic></i></button>` : '<small>✓ Fuldt udbygget.</small>'}</div>`; };
   const parkCap = () => [1, 2, 4, 8][vlvOf('parkering')];              // uden parkering kommer kun cyklister og gående
-  // Uden personale kan smagerummet kun skænke for 1 gæst ad gangen; hver ⭐ i service giver én mere (op til rummets størrelse)
+  // Uden personale kan smagehuset kun skænke for 1 gæst ad gangen; hver ⭐ i service giver én mere (op til rummets størrelse)
   // 2.1 del 2 (ejeren): pladserne kommer af disken og de borde, du stiller i smagehuset. Hver vært kan tage sig af 6 gæster (uden vært: 2).
   const tableSeats = () => G().objs.reduce((s, o) => s + (eqById[o.type] && eqById[o.type].seats && zoneAt(o.c, o.r) === 'smagehus' ? eqById[o.type].seats : 0), 0);
   const diskSeats = () => [0, 2, 4, 6][vlvOf('butik')];
@@ -1670,7 +1671,7 @@
     kaelQuiz(`Oplær ${p.name} som guide`, 'Svar rigtigt på alle, så får guiden en ⭐ mere med det samme.', qs, (right, m) => {
       const ok = right === qs.length;
       if (ok) { p.gTrain = true; sound('done'); confetti(); log(`🗣️ ${p.name} er oplært som guide`); }
-      $('.kq', m).innerHTML = `<div class="${ok ? 'ok' : 'bad'}">${ok ? `🗣️ ${p.name} er oplært og får en ⭐ mere som guide.` : `${right} af ${qs.length} rigtige. Prøv igen om 5 minutter.`}</div><button class="btn green wide" id="gtB">TILBAGE TIL SMAGERUMMET</button>`;
+      $('.kq', m).innerHTML = `<div class="${ok ? 'ok' : 'bad'}">${ok ? `🗣️ ${p.name} er oplært og får en ⭐ mere som guide.` : `${right} af ${qs.length} rigtige. Prøv igen om 5 minutter.`}</div><button class="btn green wide" id="gtB">TILBAGE TIL SMAGEHUSET</button>`;
       $('#gtB', m).onclick = () => { closeModal(); DA.save(); openStation('butik'); };
     }, null, '🗣️');
   }
@@ -1979,6 +1980,7 @@
     romhal: [{ id: 'rferm', name: '🪵 Gær melasse i romgærkarret (dine sidste valg)' }, { id: 'col', name: '🗼 Kør rom-wash i kolonnen' }],
     fadlager: [{ id: 'fill', name: '🛢️ Fyld new make (whisky) på fad' }, { id: 'fillrum', name: '🛢️ Fyld rom på fad' }, { id: 'tapc', name: '🍾 Tap fade, der har nået målet' }, { id: 'rot', name: '🔄 Rotér fade mellem højreolens etager' }]   // F7b-hook
   };
+  const TASK_SHORT = { tap: 'Tap på flasker', ferm: 'Start gæringen', still: 'Destillér', rferm: 'Gær melasse', col: 'Kør kolonnen', fill: 'Whisky på fad', fillrum: 'Rom på fad', tapc: 'Tap modne fade', rot: 'Rotér fade', '': 'Ingen (kun bonus)' };   // F22-RET: korte tekster på opgavekortene
   const defaultTask = w => (TASKS[w] && TASKS[w][0] ? TASKS[w][0].id : '');
   // Klarer en medarbejder næste trin ved maskinen? Så skal spilleren ikke selv trykke
   // 2.2 HS (plan 7.14a): skal rommen på fad? Så lader tapperen (og hurtigstyringens SAML ALT IND) den være
@@ -2113,7 +2115,8 @@
     if (force || !g.cands.length || now() - (g.candsAt || 0) > 4 * 60 * SEC) { g.cands = []; for (let i = 0; i < 3; i++) g.cands.push(newCandidate()); g.candsAt = now(); }
   }
   const starStr = n => n ? '⭐'.repeat(n) : '·';
-  const personHTML = (p, w, btn = '') => `<div class="person"><span class="pf">${p.face}</span><div><b>${p.name}</b><small>${Object.keys(SKILL_NAME).filter(k => p.sk[k]).map(k => `${SKILL_NAME[k]} ${starStr(p.sk[k])}`).join(' · ')}</small>${(p.sk.service || 0) && trHTML(p) ? `<small>Som vært: ${trHTML(p)}</small>` : ''}<small class="muted">Løn ${p.wage} <i class=coin-ic></i>/min. (${p.wage * 60} <i class=coin-ic></i>/time)${w ? ` · ${WORK[w].icon} ${starStr(p.sk[WORK[w].skill] || 0)} her` : ''}</small></div>${btn}</div>`;
+  const partWage = w0 => Math.max(1, Math.round(w0 * 0.7));   // F22-RET: samme deltidsformel som ved ansættelsen
+  const personHTML = (p, w, btn = '', part = false) => `<div class="person"><span class="pf">${p.face}</span><div><b>${p.name}</b><small>${Object.keys(SKILL_NAME).filter(k => p.sk[k]).map(k => `${SKILL_NAME[k]} ${starStr(p.sk[k])}`).join(' · ')}</small>${(p.sk.service || 0) && trHTML(p) ? `<small>Som vært: ${trHTML(p)}</small>` : ''}<small class="muted">${part && !p.part ? `Løn ${partWage(p.wage)} <i class=coin-ic></i>/min. (deltid · fuld ${p.wage})` : `Løn ${p.wage} <i class=coin-ic></i>/min. (${p.wage * 60} <i class=coin-ic></i>/time)`}${w ? ` · ${WORK[w].icon} ${starStr(p.sk[WORK[w].skill] || 0)} her` : ''}</small></div>${btn}</div>`;
   function staffBoxHTML(w) {
     const W = WORK[w], here = staffAt(w);
     if (!DA.isDone(W.req)) return `<div class="staff-box"><h4>👥 Ansatte</h4><p class="muted small">🔒 Tag lektionen "${lt(W.req)}" for at ansætte folk her.</p></div>`;
@@ -2122,7 +2125,7 @@
       ${here.length < W.max ? `<button class="btn blue wide" data-hire="${w}">➕ ANSÆT</button>` : ''}${G().unpaid ? '<p class="warn small">Lønnen er ikke betalt, så medarbejderne holder pause.</p>' : ''}</div>`;
   }
   const HIRE_FEE = 30;
-  // 2.2 N11a (punkt 2): når butikken, smagerummet eller baren er bygget, føres spilleren straks videre til at ansætte dér
+  // 2.2 N11a (punkt 2): når butikken, smagehuset eller baren er bygget, føres spilleren straks videre til at ansætte dér
   const HIRE_AFTER = { smagehus: 'smagerum', butikhus: 'butik', bar: 'bar', butik: 'smagerum', shop: 'butik' };
   function offerHire(key, label) {
     const w = HIRE_AFTER[key], W = w && WORK[w]; if (!W) return;
@@ -2134,10 +2137,10 @@
   function openHire(w, opt = {}) {
     refreshCands();
     const g = G(), W = WORK[w];
-    const fresh = opt.fresh ? `<p class="hire-fresh">✅ <b>${opt.fresh} er bygget.</b> ${w === 'bar' ? 'Uden en bartender er baren lukket. Ansæt én nu, så kan gæsterne få et glas.' : w === 'smagerum' ? 'Ansæt en vært nu, så kan smagerummet tage imod flere gæster.' : 'Ansæt en butiksmedarbejder nu, så sælger butikken mere.'}</p>` : '';
+    const fresh = opt.fresh ? `<p class="hire-fresh">✅ <b>${opt.fresh} er bygget.</b> ${w === 'bar' ? 'Uden en bartender er baren lukket. Ansæt én nu, så kan gæsterne få et glas.' : w === 'smagerum' ? 'Ansæt en vært nu, så kan smagehuset tage imod flere gæster.' : 'Ansæt en butiksmedarbejder nu, så sælger butikken mere.'}</p>` : '';
     if (!g.cands.some(p => (p.sk[W.skill] || 0) > 0)) { g.cands.pop(); g.cands.push(newCandidate(W.skill)); }   // mindst én ansøger kan det, hallen har brug for
     const m = modal(`<div class="st-head"><span class="st-icon">👥</span><div><h3>Ansæt til ${W.name.toLowerCase()}</h3><small>Her tæller ${SKILL_NAME[W.skill]}. ${W.eff}</small></div></div>${fresh}
-      <div class="cands">${g.cands.slice().sort((a, b) => (b.sk[W.skill] || 0) - (a.sk[W.skill] || 0)).map((p, i) => `<div class="cand ${i === 0 && (p.sk[W.skill] || 0) ? 'best' : ''}">${i === 0 && (p.sk[W.skill] || 0) ? '<em class="cand-best">⭐ Bedst her</em>' : ''}${personHTML(p, w)}<button class="btn small green" data-take="${p.id}">ANSÆT · ${HIRE_FEE} <i class=coin-ic></i></button></div>`).join('')}</div>
+      <div class="cands">${g.cands.slice().sort((a, b) => (b.sk[W.skill] || 0) - (a.sk[W.skill] || 0)).map((p, i) => `<div class="cand ${i === 0 && (p.sk[W.skill] || 0) ? 'best' : ''}">${i === 0 && (p.sk[W.skill] || 0) ? '<em class="cand-best">⭐ Bedst her</em>' : ''}${personHTML(p, w, '', (g.stats.hired || 0) < 2)}<button class="btn small green" data-take="${p.id}">ANSÆT · ${HIRE_FEE} <i class=coin-ic></i></button></div>`).join('')}</div>
       <p class="warn small">Lønnen trækkes hvert minut, mens du spiller. I alt nu: ${wageTotal()} <i class=coin-ic></i>/min.${(g.stats.hired || 0) < 2 ? ' Dine to første ansatte starter på deltid (70 % løn).' : ''}</p>
       <button class="btn ghost wide" id="newC">🔄 NYE ANSØGERE · 5 <i class=coin-ic></i></button><button class="btn ghost wide" data-act="close">${opt.fresh ? 'SENERE' : 'LUK'}</button>`, { cls: 'station' });
     $$('[data-take]', m).forEach(b => b.onclick = () => {
@@ -2145,7 +2148,7 @@
       if (staffAt(w).length >= W.max) { toast(`Der er ikke plads til flere i ${W.name.toLowerCase()} (${W.max}). Afskedig en først, eller ansæt et andet sted.`); return; }   // 2.2 N11a (punkt 6)
       if (S().coins < HIRE_FEE) { toast(`Det koster ${HIRE_FEE} <i class=coin-ic></i> at ansætte (jobopslag og kontrakt)`); return; }
       S().coins -= HIRE_FEE;
-      p.at = w; p.task = defaultTask(w); p.hiredAt = S().activeMs || 0; g.stats.hired = (g.stats.hired || 0) + 1; if (g.stats.hired <= 2) { p.wage = Math.max(1, Math.round(p.wage * 0.7)); p.part = true; } g.staff.push(p); g.cands = g.cands.filter(x => x !== p); g.cands.push(newCandidate());
+      p.at = w; p.task = bestTask(w); p.hiredAt = S().activeMs || 0; g.stats.hired = (g.stats.hired || 0) + 1; if (g.stats.hired <= 2) { p.wage = partWage(p.wage); p.part = true; } g.staff.push(p); g.cands = g.cands.filter(x => x !== p); g.cands.push(newCandidate());
       sound('done'); toast(`👋 ${p.name} er ansat i ${W.name.toLowerCase()}`); log(`👥 Ansat: ${p.name} (${W.name})`);
       DA.save(); closeModal(); refreshAll(true); if (w === 'kaelder') openStation('kaelder');
     });
@@ -2175,21 +2178,50 @@
     $('[data-act="close"]', m).onclick = closeModal;
     DA.save();
   }
+  // 2.2 F22-MOBIL (A-audit nr. 14): én fordelingsbar (Web | Butik | Lager) med to håndtag, hurtigvalg og −/+ i stedet for to høje skydere.
+  // Alt kan ses på én skærm, og ✕ ligger øverst. Gemmes præcis som før (l.web, l.shop og evt. g.allocPol)
   function openAlloc(id) {
     const g = G(), l = g.stock.find(x => x.id === id); if (!l) return;
     normAlloc(l);
-    const shopOk = owns('shop');
-    const m = modal(`<div class="st-head"><span class="st-icon">${SKU[l.sku].icon}</span><div><h3>Fordel ${lotName(l)}</h3><small>${l.qty} flasker. Bestem, hvor mange der går til hver kanal. Resten bliver på lageret til bestillinger og grossisten.</small></div></div>
-      <label>💻 Til webshoppen <small class="muted">(sælger af sig selv, når folk kender dig · ${Math.round(CH.web * 100)} % af værdien)</small></label><div class="sl-web"></div><div class="quick" data-q="web"><button data-f="0">INGEN</button><button data-f=".25">¼</button><button data-f=".5">½</button><button data-f="1">ALLE</button></div>
-      ${shopOk ? '<label>🛍️ Til butikken og smagerummet <small class="muted">(gæsterne smager og køber · ' + Math.round(CH.butik * 100) + ' %)</small></label><div class="sl-shop"></div><div class="quick" data-q="shop"><button data-f="0">INGEN</button><button data-f=".25">¼</button><button data-f=".5">½</button><button data-f="1">ALLE</button></div>' : '<p class="muted small">🛍️ Byg butikken og stil en disk op for at sælge til gæster.</p>'}
-      <p class="alloc-sum"></p><label class="chk"><input type="checkbox" id="polChk"> Brug samme fordeling (i procent) til nye batches af ${PTYPE_NAME[ptype(l.sku)]}</label>
-      <div class="rec-foot"><button class="btn green wide" id="aOk">GEM FORDELINGEN</button></div><button class="btn ghost wide" data-act="close">LUK</button>`, { cls: 'station' });
-    let w = l.web || 0, sh = l.shop || 0, webS, shopS;
-    const upd = () => { $('.alloc-sum', m).innerHTML = `💻 ${w} · 🛍️ ${sh} · 📦 ${Math.max(0, l.qty - w - sh)} på lageret`; };
-    webS = DA.sliderUI($('.sl-web', m), { min: 0, max: l.qty, step: 1, unit: ' fl.', start: w, compact: true }, v => { w = v; if (w + sh > l.qty && shopS) { sh = l.qty - w; shopS.set(sh); } upd(); });
-    if (shopOk) shopS = DA.sliderUI($('.sl-shop', m), { min: 0, max: l.qty, step: 1, unit: ' fl.', start: sh, compact: true }, v => { sh = v; if (w + sh > l.qty) { w = l.qty - sh; webS.set(w); } upd(); });
+    const shopOk = owns('shop'), Q = l.qty;
+    const pre = shopOk ? [['📦 Alt på lager', 0, 0], ['¼ web · ½ butik', .25, .5], ['½ · ½', .5, .5], ['🛍️ Alt i butik', 0, 1]] : [['INGEN', 0, 0], ['¼', .25, 0], ['½', .5, 0], ['ALLE', 1, 0]];
+    const m = modal(`<button class="st-x" data-act="close" aria-label="Luk">✕</button><div class="st-head"><span class="st-icon">${SKU[l.sku].icon}</span><div><h3>Fordel ${lotName(l)}</h3><small>${Q.toLocaleString('da-DK')} flasker. Træk i håndtagene. Resten bliver på lageret til bestillinger og grossisten.</small></div></div>
+      <div class="abar" role="group" aria-label="Fordeling af flaskerne"><div class="abar-track"><i class="ab-web"></i><i class="ab-shop"></i><i class="ab-rest"></i></div>
+        <button type="button" class="ab-h" data-h="1" role="slider" aria-label="Webshop: træk for at ændre"></button>${shopOk ? '<button type="button" class="ab-h shop" data-h="2" role="slider" aria-label="Butik: træk for at ændre"></button>' : ''}</div>
+      <div class="ab-legend">
+        <div class="ab-row web"><span>💻 Webshop <small class="muted">${Math.round(CH.web * 100)} % af værdien</small></span><button type="button" class="ab-pm" data-pm="web:-1" aria-label="1 færre til webshoppen">−</button><b class="ab-n" data-n="web"></b><button type="button" class="ab-pm" data-pm="web:1" aria-label="1 mere til webshoppen">+</button></div>
+        ${shopOk ? `<div class="ab-row shop"><span>🛍️ Butik <small class="muted">${Math.round(CH.butik * 100)} %</small></span><button type="button" class="ab-pm" data-pm="shop:-1" aria-label="1 færre til butikken">−</button><b class="ab-n" data-n="shop"></b><button type="button" class="ab-pm" data-pm="shop:1" aria-label="1 mere til butikken">+</button></div>` : '<p class="muted small">🛍️ Byg butikken og stil en disk op for at sælge til gæster.</p>'}
+        <div class="ab-row rest"><span>📦 På lageret <small class="muted">bestillinger og grossist</small></span><b class="ab-n" data-n="rest"></b></div>
+      </div>
+      <div class="quick ab-quick">${pre.map(([t, fw, fs], i) => `<button type="button" data-pre="${i}">${t}</button>`).join('')}</div>
+      <label class="chk"><input type="checkbox" id="polChk"> Brug samme fordeling (i procent) til nye batches af ${PTYPE_NAME[ptype(l.sku)]}</label>
+      <div class="rec-foot"><button class="btn green wide" id="aOk">GEM FORDELINGEN</button></div>`, { cls: 'station alloc22' });
+    let w = l.web || 0, sh = shopOk ? (l.shop || 0) : 0;
+    const pc = x => (Q ? x / Q * 100 : 0) + '%';
+    const upd = () => {
+      w = Math.max(0, Math.min(Q, w)); sh = Math.max(0, Math.min(Q - w, sh));
+      $('.ab-web', m).style.width = pc(w); $('.ab-shop', m).style.width = pc(sh); $('.ab-rest', m).style.width = pc(Q - w - sh);
+      const h1 = $('[data-h="1"]', m), h2 = $('[data-h="2"]', m);
+      h1.style.left = pc(w); h1.setAttribute('aria-valuenow', w); h1.setAttribute('aria-valuemin', 0); h1.setAttribute('aria-valuemax', Q); h1.setAttribute('aria-valuetext', `${w} til webshoppen`);
+      if (h2) { h2.style.left = pc(w + sh); h2.setAttribute('aria-valuenow', sh); h2.setAttribute('aria-valuemin', 0); h2.setAttribute('aria-valuemax', Q - w); h2.setAttribute('aria-valuetext', `${sh} til butikken`); }
+      $('[data-n="web"]', m).textContent = `${w} fl.`; const ns = $('[data-n="shop"]', m); if (ns) ns.textContent = `${sh} fl.`; $('[data-n="rest"]', m).textContent = `${Q - w - sh} fl.`;
+    };
+    // Håndtag 1 sætter grænsen web|butik (butikkens højre kant bliver stående), håndtag 2 sætter grænsen butik|lager
+    const setH = (h, v) => { v = Math.round(Math.max(0, Math.min(Q, v))); if (h === 1) { const e2 = w + sh; w = Math.min(v, Q); sh = Math.max(0, e2 - w); } else { sh = Math.max(0, v - w); if (v < w) { w = v; sh = 0; } } upd(); };
+    const bar = $('.abar', m), track = $('.abar-track', m);
+    let drag = 0;
+    const valAt = e => { const r = track.getBoundingClientRect(); return (e.clientX - r.left) / r.width * Q; };
+    bar.addEventListener('pointerdown', e => {
+      const v = valAt(e), hit = e.target.closest('.ab-h');
+      drag = hit ? +hit.dataset.h : !shopOk ? 1 : !sh ? (v < w ? 1 : 2) : Math.abs(v - w) <= Math.abs(v - (w + sh)) ? 1 : 2;
+      bar.setPointerCapture && bar.setPointerCapture(e.pointerId); setH(drag, v); e.preventDefault();
+    });
+    bar.addEventListener('pointermove', e => { if (drag) setH(drag, valAt(e)); });
+    const end = () => { drag = 0; }; bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+    $$('.ab-h', m).forEach(h => h.onkeydown = e => { const d = { ArrowLeft: -1, ArrowDown: -1, ArrowRight: 1, ArrowUp: 1 }[e.key]; if (!d) return; e.preventDefault(); const k = +h.dataset.h; setH(k, (k === 1 ? w : w + sh) + d); });
+    $$('[data-pm]', m).forEach(b => b.onclick = () => { const [k, d] = b.dataset.pm.split(':'); if (k === 'web') { w = Math.max(0, w + +d); if (w + sh > Q) sh = Q - w; } else sh = Math.max(0, Math.min(Q - w, sh + +d)); upd(); });
+    $$('[data-pre]', m).forEach(b => b.onclick = () => { const [, fw, fs] = pre[+b.dataset.pre]; w = Math.round(Q * fw); sh = Math.min(Q - w, Math.round(Q * fs)); upd(); });
     upd();
-    $$('.quick button', m).forEach(b => b.onclick = () => { const k = b.closest('.quick').dataset.q, v = Math.round(l.qty * +b.dataset.f); if (k === 'web') { w = Math.min(v, l.qty); webS.set(w); if (w + sh > l.qty && shopS) { sh = l.qty - w; shopS.set(sh); } } else if (shopS) { sh = Math.min(v, l.qty); shopS.set(sh); if (w + sh > l.qty) { w = l.qty - sh; webS.set(w); } } upd(); });
     $('#aOk', m).onclick = () => {
       l.web = w; l.shop = sh; normAlloc(l);
       if ($('#polChk', m).checked) { g.allocPol = typeof (g.allocPol || {}).web === 'number' ? {} : (g.allocPol || {}); g.allocPol[ptype(l.sku)] = { web: l.qty ? w / l.qty : 0, shop: l.qty ? sh / l.qty : 0 }; }
@@ -2255,7 +2287,7 @@
       const name = SKU[lot.sku].name, kr = sell(lot, Math.min(lot.web, 1 + (Math.random() < webExtra() ? 1 : 0)), 'web')   /* ØK */;
       if (kr) { n += sell.last; sum += kr; msgs++; webSum += kr; log(`💻 Webshop: ${sell.last} × ${name} (+${kr} <i class=coin-ic></i>)`); }
     }
-    // Gæster i butikken: kendskab får dem ind (begrænset af parkeringen), smagerummet og butikken får dem til at købe
+    // Gæster i butikken: kendskab får dem ind (begrænset af parkeringen), smagehuset og butikken får dem til at købe
     { const r = holdTick(SC); if (r.kr) { n += r.n; sum += r.kr; msgs++; shopSum += r.kr; } }   /* 2.2 smagehus 2: holdet betaler, når smagningen slutter */
     k = 0; while (A.visit >= 15 * SEC && k++ < cap) {
       A.visit -= 15 * SEC;
@@ -2272,11 +2304,11 @@
       const buf0 = 2 * (wageTotal() + upkeep());
       const c = CAMPAIGNS.filter(x => !x.ev && (!x.req || DA.isDone(x.req)) && S().coins >= x.cost + buf0).sort((a2, b2) => b2.kend / b2.cost - a2.kend / a2.cost)[0];
       if (!c) { g.mktStat = 'poor'; g.mktNeed = 15 + buf0; continue; }
-      g.mktStat = 'ok'; g.mktLast = now();
+      g.mktStat = 'ok'; g.mktLast = now(); g.mktLastId = c.id;   // F22-MARK3D: id bruges kun af 3D-banneret
       const gain = Math.max(1, Math.round(c.kend * (0.6 + 0.15 * st) * kendGainF(g.kend)));   // ØK
       S().coins -= c.cost; g.kend = clamp(g.kend + gain, 0, 100); g.rep = clamp(g.rep + Math.max(0, Math.min(Math.round((c.rep || 0) / 2), 70 - g.rep)), 0, 100); g.stats.campaigns++; g.stats.autoCamp = (g.stats.autoCamp || 0) + 1;
       log(`📣 Marketing: ${c.name} (📣 +${gain}, −${c.cost} <i class=coin-ic></i>)`); g.mktGain = gain;
-      if (loud && k === 1) toast(`📣 ${staffAt('marketing')[0].name} kørte "${c.name}": kendskab +${gain}`);
+      if (loud && k === 1) { toast(`📣 ${staffAt('marketing')[0].name} kørte "${c.name}": kendskab +${gain}`); if (window.Scene3D && window.Scene3D.truck) window.Scene3D.truck('kampagne'); }   // F22-MARK3D: kampagnebilen kører ud
     }
     // Selskabsskat: 22 % af årets overskud, trukket hvert spilår (kun aktiv tid)
     A.tax = (A.tax || 0) + act;
@@ -2408,7 +2440,7 @@
     const rows = Object.entries(hof).sort((a, b) => b[1].q - a[1].q).map(([sku, h]) => `<div class="hof-row"><span>${SKU[sku] ? SKU[sku].icon : '🍾'}</span><div><b>${SKU[sku] ? SKU[sku].name : sku}</b><small>Batch nr. ${h.batch || '?'} · ${h.qty} flasker · ${new Date(h.at).toLocaleDateString('da-DK')}</small></div><span class="stars">${stars(h.q)}</span></div>`).join('');
     const medals = (g.medalHist || []).map(x => `<span class="hof-medal">${MEDAL[x.m] ? MEDAL[x.m].icon : '🏅'} ${x.name}</span>`).join('');
     const k = g.kael, kael = k && owns('kaelder') ? `<div class="hof-row"><span>🕯️</span><div><b>Kælderen · niveau ${lvOfObj(objsOf('kaelder')[0])}</b><small>📖 ${Object.keys(k.book).length}/${BOOK.length} felter (${Object.values(k.book).filter(x => x.gold).length} 🥇) · 🔨 ${g.stats.auctions || 0} auktioner${k.best ? ` · bedste hammerslag ${k.best.toLocaleString('da-DK')}` : ''}${g.stats.scamsStopped ? ` · 🚩 ${g.stats.scamsStopped} svindlere afsløret` : ''}</small></div></div>` : '';
-    return `${window.Samling ? Samling.profilHTML() : ''}<h3 class="sec-title">🏆 Hall of fame</h3>${kael}${rows || medals ? `<div class="hof">${rows}${medals ? `<div class="hof-medals">${medals}</div>` : ''}</div>` : '<p class="muted small">Dine bedste batches og medaljer kommer her. Aftap din første batch, så kommer den her.</p>'}`;   // 2.2 K1: samlekortet på Profil
+    return `${window.Samling ? Samling.profilHTML() : ''}<h3 class="sec-title">🏆 Æresgalleri</h3>${kael}${rows || medals ? `<div class="hof">${rows}${medals ? `<div class="hof-medals">${medals}</div>` : ''}</div>` : '<p class="muted small">Dine bedste batches og medaljer kommer her. Aftap din første batch, så kommer den her.</p>'}`;   // 2.2 K1: samlekortet på Profil
   };
   DA.gameStats = () => { const g = G(); return { built: g.sections.length + g.objs.length, sold: g.stats.sold, revenue: g.stats.revenue, casks: g.stats.casks, campaigns: g.stats.campaigns, rep: Math.round(g.rep) }; };
   DA.reset = () => { S().gm = freshGame(); DA.save(); };
@@ -2532,7 +2564,7 @@
     if (!tick.sw || Date.now() - tick.sw > 4000) { tick.sw = Date.now(); staffWork(); }
     routeCrates();
     processAvatar();
-    if (G().flags.bevPend && now() >= G().flags.bevPend) { const g0 = G(); g0.flags.bevPend = 0; g0.flags.bevilling = true; addTip('📜', 'Kommunen har givet dig en alkoholbevilling. Nu kan du opgradere smagerummet til en smagsbar med drinks og smagninger med betaling.', { eq: 'butik' }); if (!DA.inLesson) toast('📜 Alkoholbevillingen er godkendt'); }
+    if (G().flags.bevPend && now() >= G().flags.bevPend) { const g0 = G(); g0.flags.bevPend = 0; g0.flags.bevilling = true; addTip('📜', 'Kommunen har givet dig en alkoholbevilling. Nu kan du opgradere smagehuset til en smagsbar med drinks og smagninger med betaling.', { eq: 'butik' }); if (!DA.inLesson) toast('📜 Alkoholbevillingen er godkendt'); }
     G().casks.forEach(c => { if (c.target && !c.tNote && ageYears(c) >= c.target) { c.tNote = true; if (!(G().tips || []).some(x => !x.read && /har nået sit mål/.test(x.text))) addTip('🛢️', `Fad nr. ${c.no || c.id} har nået sit mål på ${c.target} år. Tap det, eller lad det lagre længere.`, { eq: 'fadlager' }); if (!DA.inLesson) toast(`🛢️ Fad nr. ${c.no || c.id} har nået ${c.target} år`); } });
     checkMissions();
     questNotes();
@@ -2776,7 +2808,7 @@
   function placeBannerHTML() {
     const e = eqById[placing.type], f = fpr(placing.type, placing.rot);
     const long = `${e.name} fylder ${f.w}×${f.h} felter${placing.cost ? ` og koster ${placing.cost} <i class=coin-ic></i>` : ''}. Gule felter er ledige. ${isDecor(placing.type) ? 'Grønne felter er de bedste: i det rum, hvor tingen giver stemning eller pladser.' : 'Grønne felter er de bedste: Der står maskinen tæt på dem, den arbejder sammen med, så brygmesteren går kortere, og processen går 10 % hurtigere.'} Træk maskinen derhen, eller tryk på et felt og derefter på ✓ (eller på feltet igen).${placing.uid ? '' : ' BEDSTE FELT vælger for dig.'}${f.w !== f.h ? ' DREJ vender maskinen.' : ''} Hold en vej fri, så brygmesteren kan nå alle maskiner.`;
-    return `<div class="place-banner"><span class="pb-t">${placing.uid ? 'Flyt' : 'Placér'} <b>${e.name}</b> <button class="pb-i" id="pbInfo" aria-label="Forklaring" aria-expanded="false">i</button><small class="pb-short">Træk til et gult felt. Grønt er bedst.</small><small class="pb-more" hidden>${long}</small></span><div class="pb-btns">${f.w !== f.h ? '<button class="btn small ghost" id="pbRot" title="Drej 90°">⟳ DREJ</button>' : ''}${placing.uid && !placing.sugg ? '' : '<button class="btn small blue" id="pbBest">✨ BEDSTE FELT</button>'}<button class="btn small green" id="pbOk" style="display:none">✓ PLACÉR</button><button class="btn small ghost" id="pbNo">ANNULLER</button></div></div>`;
+    return `<div class="place-banner"><span class="pb-t">${placing.uid ? 'Flyt' : 'Placér'} <b>${e.name}</b> <button class="pb-i" id="pbInfo" aria-label="Forklaring" aria-expanded="false">i</button><small class="pb-short">Træk til et gult felt. Grønt er bedst.</small><small class="pb-more" hidden>${long}</small></span><div class="pb-btns">${placing.uid && !placing.sugg ? '<button class="btn small blue pb-ph" tabindex="-1" aria-hidden="true">✨ BEDSTE FELT</button>' : '<button class="btn small blue" id="pbBest">✨ BEDSTE FELT</button>'}<button class="btn small green" id="pbOk" style="visibility:hidden">✓ PLACÉR</button><button class="btn small ghost" id="pbNo">ANNULLER</button>${f.w !== f.h ? '<button class="btn small ghost" id="pbRot" title="Drej 90°">⟳ DREJ</button>' : '<button class="btn small ghost pb-ph" tabindex="-1" aria-hidden="true">⟳ DREJ</button>'}</div></div>`;
   }
   function showPlaceUI() {
     const wrap = $('.scene-wrap'); if (!wrap || !$('.iso3d', wrap)) return false;
@@ -2933,8 +2965,8 @@
     if (res.ok) {
       if (placing.sel && placing.sel[0] === c && placing.sel[1] === r) { confirmPlacement(); return res; }
       placing.sel = [c, r];
-      if (bn) { $('.pb-t', bn).innerHTML = `Placér ${eqById[placing.type].icon} <b>${eqById[placing.type].name}</b> her? Tryk ✓ eller på feltet igen.`; $('#pbOk', bn).style.display = ''; }
-    } else { toast('⚠️ ' + res.why); placing.sel = null; if (bn) $('#pbOk', bn).style.display = 'none'; }
+      if (bn) { $('.pb-t', bn).innerHTML = `Placér ${eqById[placing.type].icon} <b>${eqById[placing.type].name}</b> her? Tryk ✓ eller på feltet igen.`; $('#pbOk', bn).style.visibility = ''; }
+    } else { toast('⚠️ ' + res.why); placing.sel = null; if (bn) $('#pbOk', bn).style.visibility = 'hidden'; }
     return res;
   }
   // Træk og slip: slip over et gyldigt felt placerer straks, ellers springer maskinen tilbage
@@ -3117,8 +3149,8 @@
     return { eq: 'maeskekar', prod: 'wh', step: 'Trin 1 af 2: mæsk med 🥃 Whisky i mæskekarret' };
   }
   function nmStep() {
-    if (inBuf('lowwines', b => b.src !== 'rum') || hasJob('washstill', ['lowwines']) || hasJob('spiritstill', ['newmake'])) return { eq: 'spiritstill', step: 'Trin 2 af 2: destillér low wines i ⚗️ spirit still' };
-    if (inBuf('wash') || hasJob('gaerkar', ['wash'])) return { eq: 'washstill', step: 'Trin 1 af 2: destillér washen i 🏺 wash still' };
+    if (inBuf('lowwines', b => b.src !== 'rum') || hasJob('washstill', ['lowwines']) || hasJob('spiritstill', ['newmake'])) return { eq: 'spiritstill', step: 'Trin 2 af 2: destillér low wines i ⚗️ finbrændingskedlen' };
+    if (inBuf('wash') || hasJob('gaerkar', ['wash'])) return { eq: 'washstill', step: 'Trin 1 af 2: destillér washen i 🏺 råbrændingskedlen' };
     return Object.assign(whStep(), { step: 'Først skal du lave wash: mæsk whisky-urt, og gær den' });
   }
   function caskStep() {
@@ -3137,7 +3169,7 @@
     if (tappingSku('rum')) return { eq: 'lagerreol', step: 'Trin 3 af 3: rommen bliver tappet' };
     if (inBuf('rum') && lagerFree() < 12) return { tab: 'sales', step: '📦 Lageret er fuldt. Sælg nogle flasker, så der er plads til rommen' };
     if (inBuf('rum') || hasJob('kolonne', ['rum']) || hasJob('spiritstill', ['rum'])) return { eq: 'aftapning', step: 'Trin 3 af 3: tap rommen i 🍾 aftapningen' };
-    if (inBuf('lowwines', b => b.src === 'rum') || hasJob('washstill', ['lowwines'])) return { eq: 'spiritstill', step: 'Trin 2 af 3: destillér rommen i ⚗️ spirit still' };
+    if (inBuf('lowwines', b => b.src === 'rum') || hasJob('washstill', ['lowwines'])) return { eq: 'spiritstill', step: 'Trin 2 af 3: destillér rommen i ⚗️ finbrændingskedlen' };
     const still = owns('kolonne') ? 'kolonne' : 'washstill';
     if (inBuf('romwash') || hasJob('romkar', ['romwash']) || hasJob('gaerkar', ['romwash'])) return { eq: still, step: `Trin 2 af 3: destillér rom-washen i ${eqById[still].icon} ${eqById[still].name.toLowerCase()}` };
     if (!owns('kolonne') && !(owns('washstill') && owns('spiritstill'))) return actFor2('kolonne');
@@ -3147,18 +3179,18 @@
     const g = G(), fk = b => b.style === 'funky';
     if (tappingSku('rum_funky')) return { eq: 'lagerreol', step: 'Rommen bliver tappet' };
     if (inBuf('rum', fk) || hasJob('spiritstill', ['rum'])) return { eq: 'aftapning', step: 'Tap den tunge rom i 🍾 aftapningen (vælg 🍌 Tung rom (Funky))' };
-    if (g.flags.dunderFerm && (inBuf('lowwines', b => b.src === 'rum' && fk(b)) || hasJob('washstill', ['lowwines']))) return { eq: 'spiritstill', step: 'Destillér rommen igen i ⚗️ spirit still (vælg 🍌 low wines til tung rom)' };
-    if (g.flags.dunderFerm && (inBuf('romwash', fk) || hasJob('romkar', ['romwash']))) return { eq: 'washstill', step: 'Destillér rom-washen til tung rom i 🏺 wash still (pot still bevarer esterne)' };
+    if (g.flags.dunderFerm && (inBuf('lowwines', b => b.src === 'rum' && fk(b)) || hasJob('washstill', ['lowwines']))) return { eq: 'spiritstill', step: 'Destillér rommen igen i ⚗️ finbrændingskedlen (vælg 🍌 low wines til tung rom)' };
+    if (g.flags.dunderFerm && (inBuf('romwash', fk) || hasJob('romkar', ['romwash']))) return { eq: 'washstill', step: 'Destillér rom-washen til tung rom i 🏺 råbrændingskedlen (pot still bevarer esterne)' };
     if (g.dunder > 0) return g.inv.melasse > 0 ? { eq: 'romkar', step: 'Vælg lang gæring med dunder i 🪵 romgærkarret' } : { eq: 'melassetank', step: 'Køb melasse i 🍯 melassetanken' };
-    if (inBuf('romwash') || hasJob('romkar', ['romwash'])) return { eq: 'washstill', step: 'Destillér rom-wash i 🏺 wash still. Resten i kedlen bliver til dunder i gruben' };
-    return g.inv.melasse > 0 ? { eq: 'romkar', step: 'Først skal du have dunder: gær melasse, og destillér den i 🏺 wash still' } : { eq: 'melassetank', step: 'Køb melasse i 🍯 melassetanken' };
+    if (inBuf('romwash') || hasJob('romkar', ['romwash'])) return { eq: 'washstill', step: 'Destillér rom-wash i 🏺 råbrændingskedlen. Resten i kedlen bliver til dunder i gruben' };
+    return g.inv.melasse > 0 ? { eq: 'romkar', step: 'Først skal du have dunder: gær melasse, og destillér den i 🏺 råbrændingskedlen' } : { eq: 'melassetank', step: 'Køb melasse i 🍯 melassetanken' };
   }
   function ginStep() {
     if (!DA.isDone('g1')) return { learn: nextLessonUpTo('g1') };
     if (tappingSku('gin')) return { eq: 'lagerreol', step: 'Trin 2 af 2: ginnen bliver tappet' };
     if (inBuf('gin') && lagerFree() < 12) return { tab: 'sales', step: '📦 Lageret er fuldt. Sælg nogle flasker, så der er plads til ginnen' };
     if (inBuf('gin') || hasJob('spiritstill', ['gin'])) return { eq: 'aftapning', step: 'Trin 2 af 2: tap ginnen i 🍾 aftapningen' };
-    return { eq: 'spiritstill', step: 'Trin 1 af 2: køb neutral sprit og botanicals, og destillér gin i ⚗️ spirit still' };
+    return { eq: 'spiritstill', step: 'Trin 1 af 2: køb neutral sprit og botanicals, og destillér gin i ⚗️ finbrændingskedlen' };
   }
   const stockBottles = () => G().stock.filter(l => l.rel !== false).reduce((a, l) => a + l.qty, 0);
   const lastBeerHow = (stars0, base) => { const lb = G().lastBeer; return lb && lb.q < stars0 ? `Din sidste øl fik ${stars(lb.q)}. ${lb.notes && lb.notes.length ? 'Det trak ned: ' + lb.notes.join(' ') + ' ' : ''}Prøv igen. ${base}` : base; };
@@ -3221,21 +3253,21 @@
     { id: 'park1', ch: 6, t: 'Køb parkeringspladsen ved vejen', how: 'Uden parkering kommer kun gående og cyklister, højst én gæst ad gangen. Åbn 🛍️ butikken, og køb parkeringen ved vejen. Parkeringen står ude på gården.', ok: () => parkLv() > 0, r: 5, act: () => ({ sec: 'butikhus' }), coach: true },
     { id: 'smagehus1', ch: 6, t: 'Byg smagehuset', how: 'Gæster, der har smagt, køber meget oftere. Smagehuset ligger bag butikken. Gæsterne går fra porten til smagehuset og smager, og bagefter handler de i butikken.', ok: () => built('smagehus'), r: 50, act: () => ({ sec: 'smagehus' }), coach: true },   // ØK 2.2 F22-OK8: r 5 -> 50 (kap. 6-7 var stramme: smagehus 440 + destilleri 410 lige efter hinanden)
     { id: 'smag1', ch: 6, t: 'Byg et smagerum', how: 'Gæster, der har smagt, køber meget oftere. Du starter med en lille bar med 2 barstole og gratis smagsprøver. Smagningen skænker selv fra butikkens flasker.', ok: () => owns('butik'), r: 25, act: () => actFor2('butik'), coach: true },   // ØK 2.2 F22-OK8: r 5 -> 25
-    { id: 'bord1', ch: 6, t: 'Stil et bord i smagehuset', how: 'Baren har kun 2 pladser. Borde giver flere: et langbord har 6. Gæsterne sætter sig ved bordene, når de smager. Åbn 🥂 smagerummet, og tryk BYG BORDE.', ok: () => tableSeats() > 0, r: 5, act: () => owns('butik') ? { eq: 'butik', hl: '.seat-box .btn', hlWhy: 'Byg et bord: gæsterne sætter sig ved det og smager.' } : actFor2('butik'), coach: true },
-    { id: 'mL4', ch: 6, t: 'Lær om oplevelse og smagning', how: 'Valgfri lektion om oplevelsesøkonomi, guidens fortælling, smagningens rækkefølge og loven ved smagning. Den låser smagningsmenuen i 🥂 smagerummet op.', ok: () => DA.isDone('m4'), r: 10, act: () => ({ learn: 'm4' }), coach: true },
-    { id: 'alloc2', ch: 6, t: 'Sæt flasker i butikken', how: () => stockBottles() ? 'Tryk FORDEL ved en batch under Salg, og giv butikken nogle flasker. Smagerummet åbner en af dem til smagsprøver.' : 'Du har ingen flasker på lager endnu. Bryg og tap en batch, så kan du fordele den.', ok: g => g.stock.some(l => (l.shop || 0) > 0) || g.stats.shopSold > 0, r: 5, act: () => stockBottles() ? { tab: 'sales', focus: '.lots' } : beerStep(), coach: true },
+    { id: 'bord1', ch: 6, t: 'Stil et bord i smagehuset', how: 'Baren har kun 2 pladser. Borde giver flere: et langbord har 6. Gæsterne sætter sig ved bordene, når de smager. Åbn 🥂 smagehuset, og tryk BYG BORDE.', ok: () => tableSeats() > 0, r: 5, act: () => owns('butik') ? { eq: 'butik', hl: '.seat-box .btn', hlWhy: 'Byg et bord: gæsterne sætter sig ved det og smager.' } : actFor2('butik'), coach: true },
+    { id: 'mL4', ch: 6, t: 'Lær om oplevelse og smagning', how: 'Valgfri lektion om oplevelsesøkonomi, guidens fortælling, smagningens rækkefølge og loven ved smagning. Den låser smagningsmenuen i 🥂 smagehuset op.', ok: () => DA.isDone('m4'), r: 10, act: () => ({ learn: 'm4' }), coach: true },
+    { id: 'alloc2', ch: 6, t: 'Sæt flasker i butikken', how: () => stockBottles() ? 'Tryk FORDEL ved en batch under Salg, og giv butikken nogle flasker. Smagehuset åbner en af dem til smagsprøver.' : 'Du har ingen flasker på lager endnu. Bryg og tap en batch, så kan du fordele den.', ok: g => g.stock.some(l => (l.shop || 0) > 0) || g.stats.shopSold > 0, r: 5, act: () => stockBottles() ? { tab: 'sales', focus: '.lots' } : beerStep(), coach: true },
     { id: 'event1', ch: 6, t: 'Markedsfør en smagning', how: 'Et event giver mange flere gæster i nogle minutter. Kør "Smagning i weekenden" under Salg.', ok: g => g.stats.events >= 1, r: 10, act: () => ({ tab: 'sales', focus: '.camps' }), coach: true },
-    { id: 'guests1', ch: 6, t: 'Få gæster til at smage og købe i butikken', how: () => `Gæsterne kommer efter dit kendskab, smager i smagerummet og køber i butikken. ${allocTotal('shop') ? 'Kør en kampagne eller et event for at få flere gæster.' : 'Butikken mangler flasker: fordel nogle under Salg.'}`, ok: g => g.stats.shopSold >= 6, prog: g => [g.stats.shopSold, 6, 'Solgt i butikken', 'fl.'], r: 15, act: () => allocTotal('shop') ? { tab: 'sales', focus: '.camps' } : stockBottles() ? { tab: 'sales', focus: '.lots' } : beerStep() },
-    { id: 'hire1', ch: 6, t: 'Ansæt en vært i smagerummet', how: 'Uden personale kan smagerummet kun skænke for én gæst ad gangen. Åbn 🥂 smagerummet, og tryk ANSÆT. Vælg en med ⭐ i service: hver stjerne giver plads til én gæst mere, og flere køber. Lønnen trækkes hvert minut, mens du spiller.', ok: g => staffAt('smagerum').length >= 1, r: 10, act: () => ({ eq: 'butik', hl: '[data-hire]', hlWhy: 'Uden vært kan du kun tage dig af 2 gæster. En vært tager 6.' }), coach: true },
+    { id: 'guests1', ch: 6, t: 'Få gæster til at smage og købe i butikken', how: () => `Gæsterne kommer efter dit kendskab, smager i smagehuset og køber i butikken. ${allocTotal('shop') ? 'Kør en kampagne eller et event for at få flere gæster.' : 'Butikken mangler flasker: fordel nogle under Salg.'}`, ok: g => g.stats.shopSold >= 6, prog: g => [g.stats.shopSold, 6, 'Solgt i butikken', 'fl.'], r: 15, act: () => allocTotal('shop') ? { tab: 'sales', focus: '.camps' } : stockBottles() ? { tab: 'sales', focus: '.lots' } : beerStep() },
+    { id: 'hire1', ch: 6, t: 'Ansæt en vært i smagehuset', how: 'Uden personale kan smagehuset kun skænke for én gæst ad gangen. Åbn 🥂 smagehuset, og tryk ANSÆT. Vælg en med ⭐ i service: hver stjerne giver plads til én gæst mere, og flere køber. Lønnen trækkes hvert minut, mens du spiller.', ok: g => staffAt('smagerum').length >= 1, r: 10, act: () => ({ eq: 'butik', hl: '[data-hire]', hlWhy: 'Uden vært kan du kun tage dig af 2 gæster. En vært tager 6.' }), coach: true },
     { id: 'hire1b', ch: 6, t: 'Ansæt en ekspedient i butikken', how: 'Uden personale kan butikken kun ekspedere én gæst ad gangen, og resten går forgæves. Åbn 🛍️ butikken, og ansæt en med ⭐ i salg.', ok: g => staffAt('butik').length >= 1, r: 10, act: () => ({ eq: 'shop' }), coach: true },
     { id: 'bev1', ch: 6, t: 'Søg om alkoholbevilling', how: 'Smagsprøver og flasker med hjem kræver ingen bevilling. Vil du sælge drinks eller tage rigtig betaling for smagninger, skal kommunens bevillingsnævn give dig en alkoholbevilling. Som producent skal du først have tilladelse fra Erhvervsstyrelsen, og den, der får bevillingen, skal være fyldt 25 år. Tryk SØG BEVILLING her på missionen (40 <i class=coin-ic></i>). Kommunen behandler ansøgningen, og bagefter kan du opgradere til en smagsbar.', ok: g => !!g.flags.bevilling, r: 15, act: () => ({ bev: true }), coach: true },   // 2.2 N11a (punkt 3): søg direkte fra missionen
     { id: 'l7', ch: 7, t: 'Lær om destillation', how: learnHow('l7', 'Den åbner destillationshallen. Imens brygger og sælger du øl, så du har råd til hallen.'), ok: () => DA.isDone('l7'), r: 5, act: () => ({ learn: nextLessonUpTo('l7') }), coach: true },
     { id: 'destil', ch: 7, t: 'Byg destillationshallen', how: 'Tryk BYG, og byg destillationshallen. Hallen er brand- og ATEX-sikret, og destillationsudstyr (kedler, spirit safe) må kun stå her.', ok: () => built('destil'), r: 10, act: () => ({ sec: 'destil' }) },
     { id: 'oplag1', ch: 7, t: 'Bliv godkendt som oplagshaver', how: 'Før du må destillere, skal Skattestyrelsen godkende dig som oplagshaver, og du skal stille sikkerhed for afgiften. Fødevarestyrelsen skal også have dig registreret, fordi spiritus er en fødevare. Tryk ANSØG, og send ansøgningen (40 <i class=coin-ic></i>).', ok: g => !!g.flags.oplag, r: 40, act: () => ({ paper: true }), coach: true },
-    { id: 'stills', ch: 7, t: 'Byg wash still, spirit still og spirit safe', how: 'Hver maskine låses op af en lektion om destillation. Du skal bruge alle tre.', ok: () => ['washstill', 'spiritstill', 'safe'].every(owns), r: 80, act: () => actFor2(firstMissing(['safe', 'washstill', 'spiritstill']) || 'safe') },   // ØK 2.2 F22-OK8: r 40 -> 80 (tre stills koster 270)
+    { id: 'stills', ch: 7, t: 'Byg råbrændingskedel, finbrændingskedel og spirit safe', how: 'Hver maskine låses op af en lektion om destillation. Du skal bruge alle tre.', ok: () => ['washstill', 'spiritstill', 'safe'].every(owns), r: 80, act: () => actFor2(firstMissing(['safe', 'washstill', 'spiritstill']) || 'safe') },   // ØK 2.2 F22-OK8: r 40 -> 80 (tre stills koster 270)
     { id: 'chemA', ch: 7, t: 'Lær kemien i destilleriet', how: learnHow('l25', 'Molekyler, kogepunkter og kobber: grundlaget for alt, hvad der sker i destillationshallen.'), ok: () => DA.isDone('l25'), r: 10, act: () => ({ learn: nextLessonUpTo('l25') }) },
     { id: 'wash1', ch: 7, t: 'Lav din første wash', how: 'Whisky-urt mæskes som øl, men koges ikke og får ingen humle. Den gæres til wash på ca. 8 %.', ok: g => !!g.flags.made_wash, r: 10, act: () => whStep(), coach: true },
-    { id: 'nm1', ch: 7, t: 'Destillér din første new make', how: 'Wash still laver low wines (ca. 25 %). Spirit still laver new make (ca. 70 %), og her vælger du snittet.', ok: g => !!g.flags.made_newmake, r: 15, act: () => hlOn(nmStep(), { spiritstill: ['[data-seg="cut"]'], washstill: ['[data-act="wash"]'] }), coach: true },
+    { id: 'nm1', ch: 7, t: 'Destillér din første new make', how: 'Råbrændingskedlen laver low wines (ca. 25 %). Finbrændingskedlen laver new make (ca. 70 %), og her vælger du snittet.', ok: g => !!g.flags.made_newmake, r: 15, act: () => hlOn(nmStep(), { spiritstill: ['[data-seg="cut"]'], washstill: ['[data-act="wash"]'] }), coach: true },
     { id: 'cask1', ch: 8, t: 'Fyld dit første fad', how: 'Byg 🛢️ fadlageret og en fadreol. Whisky skal ligge mindst 3 år på fad (18 min. i spillet). Du vælger selv, hvor længe fadet skal ligge.', ok: g => g.stats.casks >= 1, r: 75, act: () => caskStep(), coach: true },
     { id: 'butik2', ch: 8, t: 'Indret butikken med en hylde mere', how: 'Mens whiskyen modner, sælger butikken for dig. Byg en reol, vitrine eller gondol mere i butikken, og vælg, hvad der skal stå på den.', ok: () => shelvesIn().length >= 2, r: 5, act: () => ({ place: 'd_reol' }), coach: true },   // F22-BU (ejeren: tilbage til butikken)   // ØK: balanceres i fase 8
     { id: 'line1', ch: 9, t: 'Forbind hele bryghuset', how: 'Nu har du for travlt til at brygge øl i hånden. Køb rør, kornsnegle og transportbånd mellem maskinerne i bryghuset, én forbindelse ad gangen (50-70 mønter hver). Så kan bryghuset brygge helt selv.', ok: () => hasLine(), r: 100, act: () => ({ open: 'build', focus: 'line' }), coach: true },
@@ -3250,13 +3282,13 @@
     { id: 'kol1', ch: 11, t: 'Byg et kolonneapparat', how: 'Kolonnen destillerer uafbrudt i mange trin og giver en let, ren og stærk rom i ét stræk, hvor pot still skal køre to gange. Den er høj og skal stå i 🌴 romhallen ved romgærkarrene.', ok: () => owns('kolonne'), r: 15, act: () => actFor2('kolonne'), coach: true },
     { id: 'sellrum1', ch: 11, t: 'Sælg din første rom', how: () => canDeliverSku('rum') ? 'En kunde vil købe din rom: tryk LEVÉR ved bestillingen under Salg. Kunden spørger om rom, så du får brugt det, du har lært.' : 'Sælg rom under Salg: levér en bestilling, eller giv webshoppen og butikken nogle flasker.', ok: g => Object.keys(g.soldSku).some(k => k.startsWith('rum') && g.soldSku[k] > 0), r: 10, act: () => G().stock.some(l => l.sku.startsWith('rum')) ? { tab: 'sales', focus: canDeliverSku('rum') ? '.orders' : '.lots' } : rumStep() },
     { id: 'dunderB', ch: 11, t: 'Byg en dundergrube', how: 'Dunder er den sure rest i kedlen, når du destillerer rom-wash i pot still. Dundergruben i 🌴 romhallen gemmer den, så du kan bruge den i næste lange gæring.', ok: () => owns('dundergrube'), r: 10, act: () => actFor2('dundergrube'), coach: true },
-    { id: 'funky1', ch: 11, t: 'Tap en tung rom (funky) med dunder', how: 'Destillér rom-wash i 🏺 wash still, så samles dunderen i gruben. Gær så melasse med lang gæring og dunder i 🪵 romgærkarret, destillér den i pot stills (wash still og spirit still), og tap den. Romklubben betaler godt for tung rom (funky).', ok: g => !!g.flags.dunderRum, r: 20, act: () => hlOn(funkyStep(), { romkar: ['[data-seg="rtime"] button[data-v="funky"]:not(.sel)', '[data-seg="dun"] button[data-v="1"]:not(.sel):not([disabled])', '[data-act="rferment"]'], washstill: ['[data-seg="win"]'], spiritstill: ['[data-seg="sin"]'], aftapning: ['[data-seg="tin"]'] }), coach: true },
+    { id: 'funky1', ch: 11, t: 'Tap en tung rom (funky) med dunder', how: 'Destillér rom-wash i 🏺 råbrændingskedlen, så samles dunderen i gruben. Gær så melasse med lang gæring og dunder i 🪵 romgærkarret, destillér den i pot stills (råbrændings- og finbrændingskedlen), og tap den. Romklubben betaler godt for tung rom (funky).', ok: g => !!g.flags.dunderRum, r: 20, act: () => hlOn(funkyStep(), { romkar: ['[data-seg="rtime"] button[data-v="funky"]:not(.sel)', '[data-seg="dun"] button[data-v="1"]:not(.sel):not([disabled])', '[data-act="rferment"]'], washstill: ['[data-seg="win"]'], spiritstill: ['[data-seg="sin"]'], aftapning: ['[data-seg="tin"]'] }), coach: true },
     { id: 'rumL3', ch: 11, t: 'Lær om lagring af rom', how: learnHow('l16', 'Hvid rom må sælges, som den er. Lagret rom har ligget på fad og får farve og smag af vanilje og karamel.'), ok: () => DA.isDone('l16'), r: 5, act: () => ({ learn: nextLessonUpTo('l16') }), coach: true },
     { id: 'rumcask1', ch: 11, t: 'Læg rom på fad', how: 'Destillér rom, og fyld den på et fad i 🛢️ fadreolen i stedet for at tappe den. I EU er der intet krav om lagring af rom. Fadet er et valg, der giver mere smag og en højere pris.', ok: g => g.casks.some(c => c.content === 'rum') || !!g.firsts.rum_lagret, r: 10, act: () => !owns('fadlager') ? actFor2('fadlager') : inBuf('rum') ? { eq: 'fadlager', hl: '[data-seg="fin"]' } : rumStep(), coach: true },
     { id: 'rumaged1', ch: 11, t: 'Tap din første lagrede rom', how: 'Når rommen har ligget det antal år, du valgte, tapper du fadet i 🛢️ fadreolen. Vinhandleren bestiller lagret rom til julegaver.', ok: g => !!g.firsts.rum_lagret, r: 15, act: () => G().stock.some(l => l.rel === false) ? { tab: 'sales' } : readyCasks().some(c => c.content === 'rum') ? { eq: 'fadlager' } : { eq: 'fadlager', caskWait: 'rum' } },
-    { id: 'gin1', ch: 10, t: 'Tap din første gin', how: 'Gin er neutral sprit med enebær som hovedsmag. Tag gin-lektionerne, og destillér i ⚗️ spirit still.', ok: g => !!g.firsts.gin, r: 15, act: () => ginStep(), coach: true },
+    { id: 'gin1', ch: 10, t: 'Tap din første gin', how: 'Gin er neutral sprit med enebær som hovedsmag. Tag gin-lektionerne, og destillér i ⚗️ finbrændingskedlen.', ok: g => !!g.firsts.gin, r: 15, act: () => ginStep(), coach: true },
     { id: 'ginL2', ch: 10, t: 'Lær om botanicals og London Dry', how: learnHow('g2', 'Lektionen lærer dig, hvordan botanicals giver ginnen smag, og hvad der må kaldes London Dry.'), ok: () => DA.isDone('g2'), r: 5, act: () => ({ learn: nextLessonUpTo('g2') }), coach: true },
-    { id: 'ginR1', ch: 10, t: 'Lav din egen gin-opskrift', how: 'Åbn ⚗️ spirit still, vælg Gin, og tryk 📝 NY OPSKRIFT. Vælg dine botanicals: enebær skal dominere, koriander og angelikarod giver rygrad, og sarte blomster og skaller har det bedst i dampkurven. Giv den et navn, og gem den. Så står den klar, næste gang du destillerer gin.', ok: g => !!g.flags.ownGin || (g.recipes || []).some(x => x && x.id !== 'std'), r: 15, act: () => ({ eq: 'spiritstill', hl: ['[data-recipe="new"]', '.sparams [data-recipe]', '[data-seg="sin"]'], hlWhy: '👇 Vælg 🍸 Gin her, så kommer opskrifterne frem.' }), coach: true },   /* 2.2 FX (punkt 13b): en gemt egen opskrift tæller (før først, når den var destilleret) */
+    { id: 'ginR1', ch: 10, t: 'Lav din egen gin-opskrift', how: 'Åbn ⚗️ finbrændingskedlen, vælg Gin, og tryk 📝 NY OPSKRIFT. Vælg dine botanicals: enebær skal dominere, koriander og angelikarod giver rygrad, og sarte blomster og skaller har det bedst i dampkurven. Giv den et navn, og gem den. Så står den klar, næste gang du destillerer gin.', ok: g => !!g.flags.ownGin || (g.recipes || []).some(x => x && x.id !== 'std'), r: 15, act: () => ({ eq: 'spiritstill', hl: ['[data-recipe="new"]', '.sparams [data-recipe]', '[data-seg="sin"]'], hlWhy: '👇 Vælg 🍸 Gin her, så kommer opskrifterne frem.' }), coach: true },   /* 2.2 FX (punkt 13b): en gemt egen opskrift tæller (før først, når den var destilleret) */
     { id: 'gin2', ch: 10, t: 'Sælg 8 flasker gin', how: 'Hotelbaren bestiller gin, og webshoppen og butikken sælger den, hvis du fordeler flasker til dem.', ok: g => (g.soldSku.gin || 0) >= 8, prog: g => [g.soldSku.gin || 0, 8, 'Gin solgt', 'fl.'], r: 15, act: () => (inBuf('gin', b => !b.notGin) || hasJob('spiritstill', ['gin'])) && !tappingSku('gin') ? ginStep() : G().stock.some(l => l.sku === 'gin') ? { tab: 'sales', focus: canDeliverSku('gin') ? '.orders' : '.lots' } : ginStep() },
     { id: 'l17bL', ch: 13, t: 'Lær om smag og kvalitet', how: learnHow('l17b', 'Professionelle smager i faste trin og bruger et aromahjul til at sætte ord på duftene.'), ok: () => DA.isDone('l17b'), r: 5, act: () => ({ learn: nextLessonUpTo('l17b') }), coach: true },
     { id: 'sample1', ch: 13, t: 'Tag en prøve fra et fad', how: 'Åbn 🛢️ fadreolen, og tryk 🧪 PRØVE ved et fad. Prøven viser, hvordan fadet udvikler sig, så du kan vælge det bedste tidspunkt at tappe.', ok: g => !!g.flags.sampled, r: 5, act: () => g0casks() ? { eq: 'fadlager', hl: '[data-sample]' } : caskStep(), coach: true },
@@ -3269,7 +3301,7 @@
     { id: 'econ1', ch: 13, t: 'Se økonomien i dine flasker', how: 'Under Salg viser 📊 ØKONOMI, hvad hver flaske koster at lave, og hvad du tjener på den i hver kanal.', ok: g => !!g.flags.econSeen, r: 5, act: () => ({ tab: 'sales', focus: '[data-econ]' }) },
     { id: 'l20L', ch: 13, t: 'Lær om drift og papirarbejde', how: learnHow('l20', 'Drift, afgift, emballage og arbejdsmiljø, som du skal styre, når du har ansatte.'), ok: () => DA.isDone('l20'), r: 5, act: () => ({ learn: nextLessonUpTo('l20') }) },
     { id: 'hire2', ch: 13, t: 'Ansæt en medarbejder i produktionen', how: 'Åbn en hal (fx destillationshallen), og ansæt en med de rigtige evner. Så går arbejdet hurtigere.', ok: g => g.staff.some(p => ['bryghus', 'destil', 'romhal', 'fadlager'].includes(p.at)), r: 10, act: () => ({ sec: built('destil') ? 'destil' : 'bryghus' }) },
-    { id: 'auto2', ch: 13, t: 'Automatisér destilleriet', how: 'Køb rør fra gærkarret til wash still og videre til spirit still (80 mønter pr. forbindelse). Så kan du lægge en plan for whisky, rom og gin, ligesom for øl.', ok: () => hasDistLine(), r: 20, act: () => ({ open: 'build', focus: 'distline' }) },
+    { id: 'auto2', ch: 13, t: 'Automatisér destilleriet', how: 'Køb rør fra gærkarret til råbrændingskedlen og videre til finbrændingskedlen (80 mønter pr. forbindelse). Så kan du lægge en plan for whisky, rom og gin, ligesom for øl.', ok: () => hasDistLine(), r: 20, act: () => ({ open: 'build', focus: 'distline' }) },
     { id: 'medal1', ch: 13, t: 'Vind en medalje', how: 'Send din bedste whisky eller lagrede rom til spirits-konkurrencen under Salg. Dommerne smager, og du skal svare på deres spørgsmål.', ok: g => g.stats.medals >= 1, r: 25, act: () => ({ tab: 'sales', focus: '.comp-card' }) },
     ...STARS.map(st => ({ id: st.id, ch: 14, t: st.t, how: () => `Langsigtet mål:<br>${st.crit.map(c => `${c[1](G()) >= c[2] ? '✅' : '▫️'} ${c[0]}: ${Math.min(Math.floor(c[1](G())), c[2]).toLocaleString('da-DK')}/${c[2].toLocaleString('da-DK')}`).join('<br>')}`, ok: g => st.crit.every(c => c[1](g) >= c[2]), prog: g => { const c = st.crit.find(x => x[1](g) < x[2]) || st.crit[0]; return [Math.floor(c[1](g)), c[2], c[0], c[3] || '']; }, r: st.r, act: () => st.act() })),
     // Kapitel 15: mål efter de fem stjerner, så der altid er noget at arbejde hen imod
@@ -3292,7 +3324,7 @@
     { id: 'hybB', ch: 10, t: 'Byg et hybridanlæg', how: () => `Tag lektionen "${lt('l26')}". Lav derefter en kravspecifikation (plader, kobberspiral og dephlegmator), og byg 🧪 hybridanlægget i destillationshallen.`, ok: () => owns('hybrid'), r: 200, act: () => actFor2('hybrid') },   // ØK 2.2: belønning 40 -> 200 (hybridanlægget er kap. 10's største udgift)
     { id: 'hyb1', ch: 10, t: 'Destillér i hybridanlægget', how: 'Åbn 🧪 hybridanlægget, og kør wash direkte til new make i én kørsel. Prøv dephlegmatoren: kold giver lettere og mere frugtig sprit, varm giver mere korn og fylde.', ok: g => !!g.flags.did_hybrid, r: 40, act: () => ({ eq: 'hybrid', hl: '[data-seg="hyde"]', hlWhy: '👇 Først skal der wash i gærkarret.' }) },
     { id: 'vaerkB', ch: 10, t: 'Byg et fadværksted', how: () => `Tag lektionen "${lt('l27')}". Byg derefter 🔨 fadværkstedet i fadlageret. Her vælger du træ, ristning og brænding selv.`, ok: () => owns('fadvaerksted'), r: 60, act: () => actFor2('fadvaerksted') },   // ØK 2.2: belønning 30 -> 60
-    { id: 'vaerk1', ch: 10, t: 'Fyld new make på dit eget fad', how: 'Lav et fad i 🔨 fadværkstedet, og vælg det, når du fylder new make i 🛢️ fadreolen. Tryk på fadets smagshjul for at se, hvad ristningen giver.', ok: g => !!g.flags.tomBrugt, r: 40, act: () => (G().tomFade || []).length ? { eq: 'fadlager', hl: '[data-seg="fkilde"]', hlWhy: '👇 Først skal der new make. Destillér i ⚗️ spirit still.' } : { eq: 'fadvaerksted' } },
+    { id: 'vaerk1', ch: 10, t: 'Fyld new make på dit eget fad', how: 'Lav et fad i 🔨 fadværkstedet, og vælg det, når du fylder new make i 🛢️ fadreolen. Tryk på fadets smagshjul for at se, hvad ristningen giver.', ok: g => !!g.flags.tomBrugt, r: 40, act: () => (G().tomFade || []).length ? { eq: 'fadlager', hl: '[data-seg="fkilde"]', hlWhy: '👇 Først skal der new make. Destillér i ⚗️ finbrændingskedlen.' } : { eq: 'fadvaerksted' } },
     { id: 'varmB', ch: 10, t: 'Byg et varmt lager', how: () => `Tag lektionen "${lt('l28')}". Byg derefter 🔥 det varme lager i fadlageret.`, ok: () => owns('varmtlager'), r: 80, act: () => actFor2('varmtlager') },   // ØK 2.2: belønning 30 -> 80
     { id: 'varm1', ch: 10, t: 'Læg et fad på varmt lager', how: 'Flyt et fad til 🔥 det varme lager. Det er en niche: varmen trækker hurtigere smag og farve ud af træet, så en ung whisky bliver klar tidligere, men englenes andel tager flere flasker. Hold øje med prøverne: fadet kan hurtigt blive for træet.', ok: g => g.casks.some(c => c.varm || c.varmY > 0), r: 40, act: () => ({ eq: 'varmtlager', hl: '[data-tvarm]', hlWhy: '👇 Først skal der et fad i fadreolen.' }) });
   MISSIONS.splice(MISSIONS.findIndex(m => m.id === 'auto2') + 1, 0,
@@ -3319,7 +3351,7 @@
   MISSIONS.splice(MISSIONS.findIndex(m => m.id === 'plan1') + 1, 0,
     { id: 'fuGuest', ch: 9, t: 'Få 60 gæster på besøg', how: 'Gæster kommer efter dit kendskab. Kør en kampagne eller et event under Salg, og hold butikken fyldt, så de har noget at købe.', ok: g => (g.stats.guests || 0) >= 60, prog: g => [Math.min(60, g.stats.guests || 0), 60, 'Gæster', ''], r: FU_R, act: () => ({ tab: 'sales', focus: '.camps' }), coach: true });
   MISSIONS.splice(MISSIONS.findIndex(m => m.id === 'lab3') + 1, 0,
-    { id: 'fuBar', ch: 9, t: 'Opgradér smagerummet', how: 'Et større smagerum kan tage flere gæster, og gæster, der har smagt, køber oftere. Åbn 🥂 smagerummet, og tryk på opgraderingen.', ok: () => vlvOf('butik') >= 2, r: 100, act: () => ({ eq: 'butik', hl: '[data-vup="butik"]' }), coach: true });   // ØK 2.2: belønning 15 -> 100 (smagsbaren koster 300; kap. 9 var for stram)
+    { id: 'fuBar', ch: 9, t: 'Opgradér smagehuset', how: 'Et større smagerum kan tage flere gæster, og gæster, der har smagt, køber oftere. Åbn 🥂 smagehuset, og tryk på opgraderingen.', ok: () => vlvOf('butik') >= 2, r: 100, act: () => ({ eq: 'butik', hl: '[data-vup="butik"]' }), coach: true });   // ØK 2.2: belønning 15 -> 100 (smagsbaren koster 300; kap. 9 var for stram)
   MISSIONS.splice(MISSIONS.findIndex(m => m.id === 'launch1') + 1, 0,
     { id: 'fuUpg', ch: 10, t: 'Opgradér mæskekarret', how: 'På niveau 2 mæsker karret 2 batches ad gangen og er hurtigere. Det gør både øl og whisky billigere at lave. Åbn 🥣 mæskekarret, og tryk OPGRADÉR.', ok: () => objsOf('maeskekar').some(o => lvOfObj(o) >= 2), r: FU_R, act: () => ({ eq: 'maeskekar', hl: '[data-upgrade]' }), coach: true });
   MISSIONS.splice(MISSIONS.findIndex(m => m.id === 'hybB'), 0,
@@ -3508,7 +3540,7 @@
         : room || `${step}<p class="ms-how ${msOpenId === m.id ? 'open' : ''} ${String(how).length > 110 ? 'long' : ''}">${how}</p>`);
     const progHTML = pr ? `<div class="ms-prog"><span>${pr[2]} ${Math.min(pr[0], pr[1])}/${pr[1]} ${pr[3]}</span><div><i style="width:${Math.min(100, pr[0] / pr[1] * 100)}%"></i></div></div>` : '';
     const side = sideGoalHTML();
-    const done = lastDone && Date.now() - lastDone.at < 5000 ? `<em class="ms-done">✅ Klaret: ${lastDone.t} · +${XP_MISSION} XP</em>` : '';
+    const done = lastDone && Date.now() - lastDone.at < 5000 ? `<em class="ms-done">${lastDone.skip ? `⏩ Sprunget over: ${lastDone.t}` : `✅ Klaret: ${lastDone.t} · +${XP_MISSION} XP`}</em>` : '';
     const fold = !S().msOpen && !compact;   // 2.2 fase A: sammenklappet til én linje, til man trykker
     return `<div class="mission ${compact ? 'compact' : ''} ${fold ? 'folded' : ''} ${w ? 'waiting' : ''}"><button class="ms-fold" aria-label="${fold ? 'Fold missionen ud' : 'Klap missionen sammen'}">${fold ? '▾' : '▴'}</button><div class="ms-m">${mascot('happy')}</div><div class="ms-b">${done}<small>KAPITEL ${m.ch} · ${CHAPTERS[m.ch]} · ${n + 1}/${inCh.length}</small><b>${m.t}</b>${compact ? '' : body}${progHTML}<div class="ms-bar"><i style="width:${n / inCh.length * 100}%"></i></div>${compact ? '' : side}</div>${lb ? `<button class="btn small green ms-btn">${lb}</button>` : ''}${S().testSkip ? '<button class="btn small ghost ms-skip" title="Testspil">⏩</button>' : ''}<span class="ms-r">+${m.r} <i class=coin-ic></i></span></div>`;
   }
@@ -3539,8 +3571,18 @@
     }
     return false;
   }
+  // F22-RET (C fund 1): ⏩ rydder de halve batches, missionen handlede om, så urt ikke står "KLAR" for evigt
+  const HALF_IN = { urtkedel: ['urt_beer'], gaerkar: ['urt_beer', 'kogt', 'urt_wh'], aftapning: ['urt_beer', 'kogt', 'beer'], washstill: ['urt_wh', 'wash'], spiritstill: ['urt_wh', 'wash', 'lowwines'], kolonne: ['romwash'] };
+  const HALF_TASK = { urt_beer: '', kogt: 'ferm', urt_wh: 'ferm', beer: 'tap', wash: 'still', lowwines: 'still', romwash: 'col' };
+  function clearHalf(st) {
+    const g = G(), T = HALF_IN[st]; if (!T) return 0;
+    const ok = b => T.includes(b.t) && !b.plan && !(HALF_TASK[b.t] && (g.staff || []).some(p => p.task === HALF_TASK[b.t]));
+    const n = g.buf.filter(ok).reduce((a, b) => a + (b.n || 1), 0);
+    if (n) g.buf = g.buf.filter(b => !ok(b));
+    return n;
+  }
   function skipMission(m) {
-    const g = G(); let guard = 0;
+    const g = G(); let guard = 0; const st0 = (missionAct(m) || {}).eq;
     while (curMission() === m && !m.ok(g) && guard++ < 12) {
       const a = missionAct(m); if (!a) break;
       if (a.learn) DA.testDone(a.learn);
@@ -3558,7 +3600,9 @@
     if (m.id === 'bev1') { g.flags.bevilling = true; g.flags.bevPend = 0; }
     if ((m.id === 'hire1' || m.id === 'hire1b') && !m.ok(g)) { const p = newCandidate(); p.at = m.id === 'hire1' ? 'smagerum' : 'butik'; p.task = defaultTask(p.at); if (WORK[p.at].ok()) g.staff.push(p); }
     if (m.id === 'strat1' && !g.brand.target) { g.brand.target = 'kender'; g.brand.style = 'handvaerk'; }
-    toast(`⏩ Sprang over: ${m.t}`);
+    const nHalf = clearHalf(st0);
+    lastDone = { t: m.t, at: Date.now(), skip: true };   // F22-RET (C fund 8): "Klaret"-linjen viser den mission, der blev sprunget over
+    toast(`⏩ Sprang over: ${m.t}${nHalf ? ` · ${nHalf} halv${nHalf === 1 ? '' : 'e'} batch${nHalf === 1 ? '' : 'es'} ryddet` : ''}`);
     closeModal(); checkMissions(); DA.save(); refreshAll(true);
   }
   // Godkendelse før første dråbe: Skattestyrelsen (oplagshaver) og Fødevarestyrelsen (registrering)
@@ -3715,7 +3759,7 @@
   // Hvad giver den 5. stjerne? (når alle valg var rigtige, men batchen kun fik 4)
   const fifthStar = b => {
     const tips = [], wy = s => (b.why || []).some(a => a[0] > 0 && String(a[1]).startsWith(s));   // 2.2 N10c: foreslå kun det, batchen ikke allerede havde
-    if (b.t === 'beer' && !DA.isDone('l4')) tips.push('teknikkerne i enhed 2 (fx tørhumling)');
+    if (b.t === 'beer' && !DA.isDone('l4')) tips.push('teknikkerne i forløb 2 (fx tørhumling)');
     else if (b.t === 'beer') { const tk = b.style === 'ipa' ? 'Tørhumling' : 'Koldlagring'; if (!wy(tk)) tips.push(tk.toLowerCase()); }
     if (b.t === 'beer') { if (DA.isDone('l6') && !wy('Gærkar rengjort') && !(b.why || []).some(a => a[0] > 0 && /rengjorde gærkarret/.test(a[1]))) tips.push('et rengjort gærkar'); if (b.qcap && b.qcap < Q5) tips.push('et gærkar på niveau 3 (niveau 1 og 2 giver højst ★★★★)'); }   // 2.2 N10c: udstyrsloftet
     else tips.push('opgraderede maskiner');
@@ -3725,7 +3769,7 @@
   const roleOf = e => { const b = !DA.isDone('l7') && BEER_ROLE[e.id]; return [(b && b[0]) || e.role, (b && b[1]) || e.next]; };
   function openWelcome() {
     const m = modal(`<div class="ch-done">${mascot('happy')}<small>VELKOMMEN</small><h3>Dit eget destilleri</h3>
-      <p>Du kender nu hele vejen fra korn til øl. Nu skal du bygge dit eget bryghus, brygge øllen og sælge den.</p>
+      <p>Du kender nu de første trin fra korn til øl. Nu skal du bygge dit eget bryghus, brygge øllen og sælge den.</p>
       <div class="tour">
         <div><span>🎯</span><b>Missionen øverst</b><small>viser, hvad du skal gøre nu. Tryk på den grønne knap.</small></div>
         <div><span>🔨</span><b>Byg</b><small>åbner byggemenuen med maskiner, bygninger og pynt.</small></div>
@@ -3796,6 +3840,29 @@
     drawer = { kind, m, h: '' };
     refreshDrawer(true);
   }
+  // F22-RET: opdatér kun det, der er ændret (åbne kort, fokus og rulning bliver, hvor de er)
+  function morphInto(el, html) {
+    const t = document.createElement('div'); t.innerHTML = html;
+    const sync = (a, b) => {
+      const an = [...a.childNodes], bn = [...b.childNodes];
+      bn.forEach((nb, i) => {
+        const na = an[i];
+        if (!na) { a.appendChild(nb); return; }
+        if (na.nodeType !== nb.nodeType || na.nodeName !== nb.nodeName) { a.replaceChild(nb, na); return; }
+        if (na.nodeType !== 1) { if (na.nodeValue !== nb.nodeValue) na.nodeValue = nb.nodeValue; return; }
+        if (na.outerHTML === nb.outerHTML) return;
+        [...na.attributes].forEach(x => { if (!nb.hasAttribute(x.name) && !(x.name === 'open' && na.nodeName === 'DETAILS')) na.removeAttribute(x.name); });
+        [...nb.attributes].forEach(x => { if (na.getAttribute(x.name) !== x.value) na.setAttribute(x.name, x.value); });
+        sync(na, nb);
+      });
+      an.slice(bn.length).forEach(n => n.parentNode && n.parentNode.removeChild(n));
+    };
+    sync(el, t);
+  }
+  // F22-RET: hvorfor kan opgaven ikke udføres lige nu? ('' = den kan)
+  const taskWhy = (p, id) => { const [dot, txt] = staffStatus({ id: p.id, at: p.at, task: id }); return dot === '🟢' ? '' : String(txt || '').replace(/^Venter: /, ''); };
+  // F22-RET (C fund 4): en ny ansat starter på en opgave, der kan udføres nu (ellers hallens første)
+  const bestTask = w => { const T = TASKS[w] || []; const ok = T.find(t => !taskWhy({ id: 0, at: w }, t.id)); return ok ? ok.id : defaultTask(w); };
   function refreshDrawer(force) {
     if (!drawer) return;
     if (!document.body.contains(drawer.m)) { drawer = null; return; }
@@ -3818,9 +3885,10 @@
       html += `<p class="muted small">Løn <b>${wageTotal()} <i class=coin-ic></i></b> og drift af bygningerne <b>${upkeep()} <i class=coin-ic></i></b>${owns('varmtlager') ? ` og varmt lager <b>${num(varmCost(), 1)} <i class=coin-ic></i></b>` : ''} pr. minut (${(wageTotal() + upkeep()) * 60} <i class=coin-ic></i> i timen, kun mens du spiller). Giv medarbejderne en opgave, så klarer de den selv.</p>`;
       html += window.Reollager ? Reollager.driftHTML() : '';   // F7b-hook: to hold, rengøringsdag, kobber
       const staffList = st.length ? st.map(p => { const W = WORK[p.at] || {}, tasks = TASKS[p.at] || [], [dot0, txt0] = staffStatus(p);
-        return `<details class="staff-card"><summary class="sc-sum"><span class="sc-face">${p.face}</span><b>${p.name}</b>${p.part ? '<em class="sc-part">deltid</em>' : ''}<span class="sc-where">${(WORK[p.at] || {}).icon || ''}</span><small class="sc-line">${dot0} ${txt0 || (W.name || '')}</small></summary>${personHTML(p, p.at)}<div class="sc-row"><small>Arbejder i</small><select data-move="${p.id}">${Object.entries(WORK).filter(([w, W2]) => w === p.at || (W2.ok() && DA.isDone(W2.req) && staffAt(w).length < W2.max)).map(([w, W2]) => `<option value="${w}" ${w === p.at ? 'selected' : ''}>${W2.icon} ${W2.name}</option>`).join('')}</select></div>
-          ${tasks.length ? `<div class="sc-row"><small>Opgave</small><select data-task="${p.id}"><option value="">Ingen (kun bonus)</option>${tasks.map(t => `<option value="${t.id}" ${p.task === t.id ? 'selected' : ''}>${t.name}</option>`).join('')}</select></div>` : ''}
-          ${(() => { const [dot, txt] = staffStatus(p); return txt ? `<div class="sc-status">${dot} ${txt}</div>` : ''; })()}
+        const wOpts = Object.entries(WORK).filter(([w, W2]) => w === p.at || (W2.ok() && DA.isDone(W2.req)));   // F22-RET: ikonknapper i stedet for <select>
+        return `<details class="staff-card" data-sid="${p.id}"><summary class="sc-sum"><span class="sc-face">${p.face}</span><b>${p.name}</b>${p.part ? '<em class="sc-part">deltid</em>' : ''}<span class="sc-where">${(WORK[p.at] || {}).icon || ''}</span><small class="sc-line">${dot0} ${txt0 || (W.name || '')}</small></summary>${personHTML(p, p.at)}<div class="sc-pick"><small>Arbejder i: <b>${W.name || ''}</b></small><div class="sc-work">${wOpts.map(([w, W2]) => { const full = w !== p.at && staffAt(w).length >= W2.max; return `<button class="sc-wbtn${w === p.at ? ' on' : ''}" data-move="${p.id}" data-w="${w}" aria-pressed="${w === p.at}" aria-label="${W2.name}${full ? ' (fuld)' : ''}" title="${W2.name}" ${full ? 'disabled' : ''}><span>${W2.icon}</span>${full ? '<em>fuld</em>' : ''}</button>`; }).join('')}</div></div>
+          ${tasks.length ? `<div class="sc-pick"><small>Opgave</small><div class="sc-tasks">${tasks.concat([{ id: '', name: '💤 Ingen (kun bonus)' }]).map(t => { const why = t.id ? taskWhy(p, t.id) : '', m0 = t.name.match(/^(\S+)\s+(.*)$/) || ['', '•', t.name]; return `<button class="sc-tbtn${p.task === t.id ? ' on' : ''}${why ? ' off' : ''}" data-task="${p.id}" data-t="${t.id}" aria-pressed="${p.task === t.id}" title="${m0[2]}"><span class="sc-ti">${m0[1]}</span><span class="sc-tt">${TASK_SHORT[t.id] || m0[2]}${why ? `<small>${why}</small>` : ''}</span></button>`; }).join('')}</div></div>` : ''}
+          <div class="sc-status"${txt0 ? '' : ' hidden'}>${dot0} ${txt0}</div>
           <div class="sc-row"><small>${p.done ? `Har klaret ${p.done} ${p.done === 1 ? 'opgave' : 'opgaver'}` : W.eff || ''}</small><button class="btn small ghost" data-fire="${p.id}">AFSKEDIG</button></div></details>`; }).join('') : '<p class="muted">Du har ingen ansatte endnu.</p>';
       html += `<h4>Ansæt</h4><div class="hire-grid">${Object.entries(WORK).filter(([w, W2]) => W2.ok()).map(([w, W2]) => `<button class="btn small ${DA.isDone(W2.req) && staffAt(w).length < W2.max ? 'blue' : 'ghost'}" data-hire="${w}" ${DA.isDone(W2.req) && staffAt(w).length < W2.max ? '' : 'disabled'}>${W2.icon} ${W2.name} ${staffAt(w).length}/${W2.max}</button>`).join('')}</div>`;
       html += `<h4>Dine ansatte (${st.length})</h4>` + staffList;
@@ -3855,13 +3923,13 @@
     } else if (drawer.kind === 'stock') {
       const lots = g.stock.filter(l => l.qty > 0);
       html += `<p>Lager: <b>${lagerUsed()}/${lagerCap()}</b> flasker${cratesQty() ? ` · 🚶 ${cratesQty()} på vej` : ''}</p>${!owns('lagerreol') ? '<p class="warn">Du har ingen flaskereol, så flaskerne kan ikke komme på lager.</p><button class="btn blue wide" data-open="lagerreol">📦 BYG EN LAGERREOL</button>' : ''}`;
-      html += lots.length ? `<div class="lots">${lots.slice(0, 25).map(l => `<div class="lot"><span class="lot-icon">${SKU[l.sku].icon}</span>${wheelS(l.prof)}<div class="lot-body"><b>${lotName(l)}</b><small><span class="stars">${stars(l.q)}</span> · værdi ${num(unitValue(l), 1)} <i class=coin-ic></i>/fl. · <span class="gross-pay">grossist betaler ${num(netPer(l, 'grossist'), 1)}</span>${l.rel === false ? ' · 🏷️ klar til lancering' : ''}</small></div><b class="lot-qty">×${l.qty}</b></div>`).join('')}${lots.length > 25 ? `<p class="muted small">… og ${lots.length - 25} partier mere. Se dem alle under Salg.</p>` : ''}</div><button class="btn orange wide" data-go="sales">GÅ TIL SALG</button>` : '<p class="muted small empty">Ingen flasker endnu.</p>';
+      html += lots.length ? `<div class="lots">${lots.slice(0, 25).map(l => `<div class="lot"><span class="lot-icon">${SKU[l.sku].icon}</span>${wheelS(l.prof)}<div class="lot-body"><b>${lotName(l)}</b><small><span class="stars">${stars(l.q)}</span> · værdi ${num(unitValue(l), 1)} <i class=coin-ic></i>/fl. · <span class="gross-pay">grossisten betaler ${num(netPer(l, 'grossist'), 1)} <i class=coin-ic></i>/fl.</span>${l.rel === false ? ' · 🏷️ klar til lancering' : ''}</small></div><b class="lot-qty">${l.qty.toLocaleString('da-DK')} fl.</b></div>`).join('')}${lots.length > 25 ? `<p class="muted small">… og ${lots.length - 25} partier mere. Se dem alle under Salg.</p>` : ''}</div><button class="btn orange wide" data-go="sales">GÅ TIL SALG</button>` : '<p class="muted small empty">Ingen flasker endnu.</p>';
       if (g.crates.length) html += `<p class="muted small">🚶 ${g.crates.length} ${g.crates.length === 1 ? 'kasse venter' : 'kasser venter'} på at blive båret på lager${lagerFree() < 0 || (owns('lagerreol') && g.crates.some(c => !c.task)) ? '. Lageret er fuldt: sælg, eller byg en reol mere.' : '.'}</p>`;
       html += `<h4>🌾 Råvarer</h4><div class="buf-list">${Object.keys(INV_NAME).filter(k => g.inv[k] > 0 || ['malt', 'humle'].includes(k)).map(k => `<span class="buf-chip">${INV_NAME[k]} <b>×${g.inv[k]}</b></span>`).join('')}</div>${owns('silo') ? '<button class="btn blue small" data-open="silo">KØB I SILOEN</button>' : ''}`;
       if (caskCap()) html += `<h4>🛢️ Fade</h4><p>${usedSlots()}/${caskCap()} pladser${readyCasks().length ? ` · <b>${readyCasks().length} klar til tapning</b>` : ''}</p>`;
     }
     if (!force && html === drawer.h) return;
-    drawer.h = html; box.innerHTML = html;
+    drawer.h = html; if (drawer.kind === 'staff' && box.firstChild) morphInto(box, html); else box.innerHTML = html;   // F22-RET: ansattekortet klapper ikke i, når en statustekst skifter
     $$('[data-q]', box).forEach(b => b.onclick = () => { claimQuest(b.dataset.q); refreshDrawer(true); });
     $$('[data-mact]', box).forEach(b => b.onclick = () => { const m = curMission(); closeModal(); if (m) runAct(m.act()); });
     $$('.job-row', box).forEach(r => r.onclick = () => openStation(r.dataset.id));
@@ -3872,8 +3940,8 @@
     $$('[data-adopt]', box).forEach(b => b.onclick = () => adoptManual());
     $$('[data-open]', box).forEach(b => b.onclick = () => { const t = b.dataset.open; closeModal(); if (owns(t)) openStation(t); });
     $$('[data-daily]', box).forEach(b => b.onclick = () => claimDaily());
-    $$('[data-move]', box).forEach(sel => sel.onchange = () => { const p = G().staff.find(x => x.id === +sel.dataset.move); if (!p) return; p.at = sel.value; p.task = defaultTask(p.at); toast(`${p.name} arbejder nu i ${WORK[p.at].name.toLowerCase()}`); DA.save(); refreshDrawer(true); refreshAll(true); });
-    $$('[data-task]', box).forEach(sel => sel.onchange = () => { const p = G().staff.find(x => x.id === +sel.dataset.task); if (!p) return; p.task = sel.value; toast(sel.value ? `${p.name}: ${TASKS[p.at].find(t => t.id === sel.value).name}` : `${p.name} har ingen opgave`); DA.save(); refreshDrawer(true); });
+    $$('[data-move]', box).forEach(b => b.onclick = () => { const p = G().staff.find(x => x.id === +b.dataset.move), w = b.dataset.w; if (!p || !WORK[w] || p.at === w) return; if (staffAt(w).length >= WORK[w].max) { toast(`Der er ikke plads til flere i ${WORK[w].name.toLowerCase()}`); return; } p.at = w; p.task = bestTask(w); toast(`${p.name} arbejder nu i ${WORK[p.at].name.toLowerCase()}`); DA.save(); refreshDrawer(true); refreshAll(true); });
+    $$('[data-task]', box).forEach(b => b.onclick = () => { const p = G().staff.find(x => x.id === +b.dataset.task), t = b.dataset.t; if (!p || p.task === t) return; p.task = t; toast(t ? `${p.name}: ${TASKS[p.at].find(x => x.id === t).name}` : `${p.name} har ingen opgave`); DA.save(); refreshDrawer(true); });
     $$('[data-hire]', box).forEach(b => b.onclick = () => once() && openHire(b.dataset.hire));
     $$('[data-fire]', box).forEach(b => b.onclick = () => { fireStaff(+b.dataset.fire); refreshDrawer(true); });
     $$('[data-dplan]', box).forEach(b => b.onclick = () => openDPlan());
@@ -4220,7 +4288,7 @@
     const md0 = $('.modal', m), sc0 = panel.sig && md0 ? md0.scrollTop : null;   /* 2.2: omtegning bevarer rulningen */
     panel.sig = panelSignature(id);
     const lvTag = o && (UPGRADABLE.includes(id) || SIZED.includes(id)) ? ` <small class="lv-tag">${UPGRADABLE.includes(id) ? 'Niv. ' + lvOfObj(o) : ''}${SIZED.includes(id) ? ' · ' + SIZE_NAME[sizeOf(o)] + ' (str. ' + sizeOf(o) + ')' : ''}</small>` : '';
-    let html = `<button class="st-x" data-act="close" aria-label="Luk">✕</button><div class="st-head"><span class="st-icon">${e.icon}</span><div><h3>${e.name}${count(id) > 1 ? ` <small class="muted">×${count(id)}</small>` : ''}${lvTag}</h3><small>${roleOf(e)[0] || e.desc}</small></div></div>`;
+    let html = `<button class="st-x" data-act="close" aria-label="Luk">✕</button><div class="st-head"><span class="st-icon">${e.icon}</span><div><h3>${PN_NAME[id] || e.name}${count(id) > 1 ? ` <small class="muted">×${count(id)}</small>` : ''}${lvTag}</h3><small>${roleOf(e)[0] || e.desc}</small></div></div>`;
     if (!owns(id)) {
       html += `<div class="fact">💡 <b>Vidste du?</b> ${e.fact}</div>`;
       html += st === 'buy' ? `<button class="btn green wide" data-act="buy">KØB OG PLACÉR · ${e.cost} <i class=coin-ic></i></button><p class="muted small">${fp(id).w}×${fp(id).h} ${fp(id).w * fp(id).h === 1 ? 'felt' : 'felter'} · kan stå i ${fp(id).zones.map(z => z === 'yard' ? 'gården' : secById[z].name).join(' eller ')}</p>`
@@ -4293,7 +4361,8 @@
   const PN_MAIN = { silo: ['🛒', 'Køb råvarer'], molle: ['⚙️', 'Status'], safe: ['🔒', 'Status'], urtkedel: ['🌿', 'Kog'], aftapning: ['🍾', 'Tap flasker'],
     washstill: ['🔥', 'Destillér'], spiritstill: ['🔥', 'Destillér'], hybrid: ['🔥', 'Destillér'], kolonne: ['🔥', 'Destillér'], romkar: ['🫧', 'Gær'], melassetank: ['🛒', 'Køb melasse'],
     dundergrube: ['🕳️', 'Dunder'], blendetank: ['⚗️', 'Blend'], lagerreol: ['📦', 'Lager'], reollager: ['📦', 'Lager'], fadvaerksted: ['🔨', 'Værksted'], varmtlager: ['🔥', 'Varmt lager'],
-    kaelder: ['🕯️', 'Kælderen'], lab: ['🔬', 'Forsøg'], roegeri: ['🔥', 'Røg malt'], butik: ['🥃', 'Smagehus'], shop: ['🛍️', 'Butik'], parkering: ['🅿️', 'Parkering'] };
+    kaelder: ['🕯️', 'Kælderen'], lab: ['🔬', 'Forsøg'], roegeri: ['🔥', 'Røg malt'], butik: ['🥃', 'Smagehus'], shop: ['🛍️', 'Butik'], parkering: ['🅿️', 'Parkering'], bardisk: ['🍸', 'Baren'] };   // F22-RET (A nr. 6): barens første fane hed "Pynt"
+  const PN_NAME = { butik: 'Smagehus' };   // F22-RET (A nr. 5): panelet hedder som bygningen i Byg-listen
   const PN_FOOT = ['mash', 'boil', 'ferment', 'rferment', 'wash', 'hybrid', 'spirit', 'column', 'bottle', 'fill', 'blend'].map(a => `[data-act="${a}"]`).join(', ');
   // Maskiner uden kar/job: ringen viser i stedet beholdning eller pladser
   const PN_NOJOB = ['silo', 'molle', 'safe', 'lab', 'roegeri', 'butik', 'shop', 'parkering', 'melassetank', 'lagerreol', 'reollager', 'kaelder', 'fadvaerksted', 'varmtlager', 'dundergrube'];
@@ -4480,6 +4549,9 @@
   }
 
   const seg = (name, opts, sel = 0) => `<div class="seg ${opts.length > 2 ? 'seg3' : ''}" data-seg="${name}">${opts.map((o, i) => `<button data-v="${o.v}" class="${i === sel ? 'sel' : ''}" ${o.dis ? 'disabled' : ''}>${o.t}</button>`).join('')}</div>`;
+  // F22-RET (C fund 2): gærkarret forvælger den nyeste urt (fx whisky-urt, man lige har samlet ind), ikke altid pilsner
+  const fermNewest = () => { const b = G().buf.filter(x => x.t === 'kogt' || x.t === 'urt_wh').reduce((a, x) => !a || (x.id || 0) > (a.id || 0) ? x : a, null); return b ? { id: b.id, v: b.t === 'urt_wh' ? 'wh' : b.style } : { id: 0, v: '' }; };
+  const fermPick = opts => { const nw = fermNewest(), own = setGet('fermWhat', ''); return own && setGet('fermWhatFor', -1) === nw.id && opts.some(o => o.v === own) ? own : opts.some(o => o.v === nw.v) ? nw.v : opts[0].v; };
   const segSel = (opts, v, dflt = 0) => { const i = opts.findIndex(o => o && o.v === v && !o.dis); if (i >= 0) return i; if (opts[dflt] && !opts[dflt].dis) return dflt; const j = opts.findIndex(o => o && !o.dis); return j >= 0 ? j : dflt; };
   const segVal = name => { const b = $(`[data-seg="${name}"] .sel`, panel.m); return b ? b.dataset.v : null; };
   const setGet = (k, d) => { const s = G().set; return s[k] !== undefined ? s[k] : d; };
@@ -4650,7 +4722,7 @@
           <button class="btn green wide" data-buy="batch" ${S().coins >= PRICE.malt + PRICE.humle ? '' : 'disabled'}>KØB TIL 1 BATCH ØL · ${PRICE.malt + PRICE.humle} <i class=coin-ic></i></button>${buyBtns('malt')}${buyBtns('humle')}<p class="muted small">1 sæk malt = 1 batch i mæskekarret. 1 pose humle = 1 batch øl i urtkedlen. Whisky bruger kun malt.</p>${DA.isDone('l11') && owns('washstill') ? buyBtns('tmalt') + '<p class="muted small">Tørvet malt er tørret i tørverøg og giver røget whisky.</p>' : ''}${low}`;
       }
       case 'molle': return '<p class="muted">Møllen knuser malten automatisk, når du mæsker.</p>';
-      case 'safe': return '<p class="muted">Kondensator og spirit safe bruges automatisk af wash still, spirit still og kolonnen.</p>';
+      case 'safe': return '<p class="muted">Kondensator og spirit safe bruges automatisk af råbrændingskedlen, finbrændingskedlen og kolonnen.</p>';
       case 'roegeri': return window.Korn ? Korn.panelHTML() : '';   // F3-hook
       case 'lab': return window.Lab ? Lab.panelHTML() : '<p class="muted">✓ Aktiv: alle flasker får +5 % kvalitet.</p>';   // F2-hook
       case 'lagerreol': { const o = objByUid(panel.uid) || objsOf('lagerreol')[0], lv = Math.min(3, (o && o.lv) || 1), cost = [150, 400][lv - 1];
@@ -4694,7 +4766,7 @@
         if (ki) opts.push({ v: 'ipa', t: `🍻 IPA-urt (${ki})` });
         if (wu) opts.push({ v: 'wh', t: `🥃 Whisky-urt (${wu})` });
         if (!opts.length) return pnG + `<p class="muted">Intet at gære. Kog øl-urt i 🌿 urtkedlen, eller mæsk whisky-urt.${owns('romkar') ? ' Melasse gæres i 🪵 romgærkarret.' : ''}</p>${stVidHTML([['ferH', vidDef('ferH')], ['gStart', vidDef('gStart')], ['stamme', vidDef('stamme')]], 'gæringen', 'Valgene for gæringstid, starttemperatur og gærstamme vises her, når der er whisky-urt fra 🥣 mæskekarret.')}<button class="btn blue wide" data-open="${bufOf('urt_beer').length ? 'urtkedel' : 'maeskekar'}">${bufOf('urt_beer').length ? 'ÅBN URTKEDLEN' : 'ÅBN MÆSKEKARRET'}</button>`;
-        return `<h4>Start gæring i kar ${gaerSlot() + 1}</h4><label>Hvad skal gæres?</label>${seg('gin', opts, segSel(opts, setGet('fermWhat', opts[0].v)))}<div class="gparams"></div><p class="predict"></p><button class="btn green wide" data-act="ferment" id="startBtn">START GÆRING</button>`;
+        return `<h4>Start gæring i kar ${gaerSlot() + 1}</h4><label>Hvad skal gæres?</label>${seg('gin', opts, segSel(opts, fermPick(opts)))}<div class="gparams"></div><p class="predict"></p><button class="btn green wide" data-act="ferment" id="startBtn">START GÆRING</button>`;
       }
       case 'romkar': {
         if (!free) return '<p class="muted">Alle romgærkar er i gang. Byg flere romgærkar for at gære mere på én gang.</p>';
@@ -4702,16 +4774,16 @@
         if (g.inv.melasse <= 0) return '<p class="muted">Ingen melasse. Køb melasse i 🍯 melassetanken.</p>' + stVidHTML([['dunder', 0]], 'dunder (uden dunder)', 'Valget af dunder vises her, når der er melasse.') + '<button class="btn blue wide" data-open="melassetank">KØB MELASSE</button>';
         const ro = [{ v: 'let', t: 'Kort, 1-2 døgn · let og ren' }, { v: 'funky', t: 'Lang, 2-3 uger · flere estere' }], dn = g.dunder || 0;
         const dOpts = [{ v: '1', t: `Med dunder (${dn} i gruben) · +15 % kvalitet`, dis: !dn }, { v: '0', t: 'Uden dunder' }];
-        const dunHTML = !DA.isDone('l15') ? '' : owns('dundergrube') ? `<label>Dunder <small class="muted">(bruges kun ved lang gæring)</small></label>${seg('dun', dOpts, dn && setGet('dun', '1') === '1' ? 0 : 1)}${dn ? '' : '<p class="muted small">Gruben er tom. Destillér rom-wash i 🏺 wash still, så samles dunderen fra kedlen i gruben.</p>'}` : '<p class="muted small">Byg en 🕳️ dundergrube, så kan du gemme dunder fra dine romdestillationer og bruge den i en lang gæring.</p>';
+        const dunHTML = !DA.isDone('l15') ? '' : owns('dundergrube') ? `<label>Dunder <small class="muted">(bruges kun ved lang gæring)</small></label>${seg('dun', dOpts, dn && setGet('dun', '1') === '1' ? 0 : 1)}${dn ? '' : '<p class="muted small">Gruben er tom. Destillér rom-wash i 🏺 råbrændingskedlen, så samles dunderen fra kedlen i gruben.</p>'}` : '<p class="muted small">Byg en 🕳️ dundergrube, så kan du gemme dunder fra dine romdestillationer og bruge den i en lang gæring.</p>';
         return `<h4>Gær melasse i kar ${romSlot() + 1}</h4><p class="muted small">Du har ${g.inv.melasse} melasse. Den fortyndes med vand og gæres til rom-wash.</p><label>Gæring</label>${seg('rtime', ro, segSel(ro, setGet('rtime', 'let')))}${dunHTML}<button class="btn green wide" data-act="rferment">START GÆRING</button>`;
       }
       case 'dundergrube': {
         const dn = g.dunder || 0;
-        return `<h4>Dunder i gruben: ${dn}/${DUNDER_CAP}</h4><p class="muted small">Hver gang du destillerer rom-wash i 🏺 wash still, gemmes den sure rest fra kedlen her: 1 dunder pr. batch. Vælg lang gæring med dunder i 🪵 romgærkarret, så får rommen flere estere (+15 % kvalitet på tung rom).</p>${dn ? '<button class="btn blue wide" data-open="romkar">ÅBN ROMGÆRKARRET</button>' : '<button class="btn blue wide" data-open="washstill">ÅBN WASH STILL</button>'}`;
+        return `<h4>Dunder i gruben: ${dn}/${DUNDER_CAP}</h4><p class="muted small">Hver gang du destillerer rom-wash i 🏺 råbrændingskedlen, gemmes den sure rest fra kedlen her: 1 dunder pr. batch. Vælg lang gæring med dunder i 🪵 romgærkarret, så får rommen flere estere (+15 % kvalitet på tung rom).</p>${dn ? '<button class="btn blue wide" data-open="romkar">ÅBN ROMGÆRKARRET</button>' : '<button class="btn blue wide" data-open="washstill">ÅBN RÅBRÆNDINGSKEDLEN</button>'}`;
       }
       case 'washstill': {
         if (!owns('safe')) return '<p class="warn">Du mangler 🔒 kondensator og spirit safe.</p><button class="btn blue wide" data-open="safe">BYG KONDENSATOR OG SPIRIT SAFE</button>';
-        if (!free) return '<p class="muted">Wash still destillerer.</p>';
+        if (!free) return '<p class="muted">Råbrændingskedlen destillerer.</p>';
         const opts = [], w = bufOf('wash').length, rl = bufOf('romwash').filter(b => b.style === 'let').length, rf = bufOf('romwash').filter(b => b.style === 'funky').length;
         if (w) opts.push({ v: 'wash', t: `🫧 Wash (${w})` });
         if (rl) opts.push({ v: 'rum_let', t: `🍯 Let rom-wash (${rl})` });
@@ -4724,15 +4796,15 @@
         if (!owns('safe')) return '<p class="warn">Du mangler 🔒 kondensator og spirit safe.</p><button class="btn blue wide" data-open="safe">BYG KONDENSATOR OG SPIRIT SAFE</button>';
         const ginOk = DA.isDone('g1');
         const ginBuy = !ginOk && (curMission() || { ch: 99 }).ch < 10 ? '' : ginOk ? `<h4>Indkøb til gin</h4>${buyBtns('ngs')}${buyBtns('botanik')}${DA.isDone('g2') && !(g.inv.ngs > 0 && g.inv.botanik > 0) ? '<button class="btn ghost wide" data-recipe="new">📝 NY OPSKRIFT</button>' : ''}` : '<p class="muted small">🔒 Tag lektionen "Hvad er gin?" for at lave gin.</p><button class="btn ghost small" data-learn="g1">GÅ TIL LEKTIONEN</button>';
-        if (!free) return '<p class="muted">Spirit still destillerer.</p>' + ginBuy;
+        if (!free) return '<p class="muted">Finbrændingskedlen destillerer.</p>' + ginBuy;
         const lw = bufOf('lowwines').length, canGin = ginOk && g.inv.ngs > 0 && g.inv.botanik > 0, opts = [];
         // Low wines vises efter slags, så man ved, om det er whisky, let rom eller tung rom
         const lwN = f => bufOf('lowwines').filter(f).reduce((a, b) => a + (b.n || 1), 0), LWK = { lw: b => b.src !== 'rum', lw_let: b => b.src === 'rum' && b.style !== 'funky', lw_funky: b => b.src === 'rum' && b.style === 'funky' };
         [['lw', '🥃 Low wines til whisky'], ['lw_let', '🥥 Low wines til let rom'], ['lw_funky', '🍌 Low wines til tung rom']].forEach(([v, t]) => { const k = lwN(LWK[v]); if (k) opts.push({ v, t: `${t} (${k})` }); });
         if (canGin) opts.push({ v: 'gin', t: `🍸 Gin (sprit ${g.inv.ngs}, botanicals ${g.inv.botanik})` });
         // F22-REST: tom still viser alligevel din viden om snittet (SE DET I MASKINEN fra laboratoriet skal vise noget); vidPanel sætter linjen efter .st-vid
-        const stS2 = (CUTS[setGet('cut', 'normal')] || CUTS.normal).s2, stVid = stVidHTML([['s2', stS2]], `slut på snittet (${stS2} %)`, 'Skyderen for snittet (hvor hjertet slutter) vises her, når der er low wines fra 🏺 wash still.');
-        if (!opts.length) return ginOk ? `<p class="muted">Køb neutral sprit og botanicals herunder for at lave gin. Whisky og rom kræver low wines fra 🏺 wash still.</p>${stVid}${ginBuy}<button class="btn ghost wide" data-open="washstill">ÅBN WASH STILL</button>` : `<p class="muted">Ingen low wines. Destillér wash i 🏺 wash still først.</p>${stVid}<button class="btn blue wide" data-open="washstill">ÅBN WASH STILL</button>` + ginBuy;
+        const stS2 = (CUTS[setGet('cut', 'normal')] || CUTS.normal).s2, stVid = stVidHTML([['s2', stS2]], `slut på snittet (${stS2} %)`, 'Skyderen for snittet (hvor hjertet slutter) vises her, når der er low wines fra 🏺 råbrændingskedlen.');
+        if (!opts.length) return ginOk ? `<p class="muted">Køb neutral sprit og botanicals herunder for at lave gin. Whisky og rom kræver low wines fra 🏺 råbrændingskedlen.</p>${stVid}${ginBuy}<button class="btn ghost wide" data-open="washstill">ÅBN RÅBRÆNDINGSKEDLEN</button>` : `<p class="muted">Ingen low wines. Destillér wash i 🏺 råbrændingskedlen først.</p>${stVid}<button class="btn blue wide" data-open="washstill">ÅBN RÅBRÆNDINGSKEDLEN</button>` + ginBuy;
         return `<h4>Anden destillation</h4>${seg('sin', opts, segSel(opts, setGet('spiritWhat', opts[0].v)))}<div class="sparams"></div><button class="btn green wide" data-act="spirit">DESTILLÉR</button>` + ginBuy;
       }
       case 'hybrid': return window.Hybrid ? Hybrid.panelHTML() : '';   // F4-hook
@@ -4779,7 +4851,7 @@
         s += g.flags.bevilling ? '<p class="ok-tag">✅ Alkoholbevilling: du må holde betalte smagninger.</p>'
           : g.flags.bevPend ? `<p class="muted">📜 Kommunen behandler din ansøgning om alkoholbevilling (${fmtSec(g.flags.bevPend - now())}).</p>`
             : `<div class="grow-box"><b>📜 Alkoholbevilling</b><small>Kræves til drinks og smagninger med betaling. Kommunen behandler ansøgningen.</small><button class="btn blue wide" data-bev="1" ${S().coins >= 40 ? '' : 'disabled'}>SØG BEVILLING · 40 <i class=coin-ic></i></button></div>`;
-        s += nx ? `<div class="grow-box"><b>⬆️ ${nx.name}</b><small>${nx.desc}</small>${nx.bev && !g.flags.bevilling ? '<p class="muted small">🔒 Kræver alkoholbevilling.</p>' : `<button class="btn ${S().coins >= nx.cost ? 'green' : 'ghost'} wide" data-vup="butik" ${S().coins >= nx.cost ? '' : 'disabled'}>OPGRADÉR · ${nx.cost} <i class=coin-ic></i></button>`}</div>` : '<p class="muted small">✓ Smagerummet er fuldt udbygget.</p>';
+        s += nx ? `<div class="grow-box"><b>⬆️ ${nx.name}</b><small>${nx.desc}</small>${nx.bev && !g.flags.bevilling ? '<p class="muted small">🔒 Kræver alkoholbevilling.</p>' : `<button class="btn ${S().coins >= nx.cost ? 'green' : 'ghost'} wide" data-vup="butik" ${S().coins >= nx.cost ? '' : 'disabled'}>OPGRADÉR · ${nx.cost} <i class=coin-ic></i></button>`}</div>` : '<p class="muted small">✓ Smagehuset er fuldt udbygget.</p>';
         s += staffBoxHTML('smagerum');
         s += tmenuHTML();
         s += moodHTML('smagehus');
@@ -4819,7 +4891,7 @@
         if (ready.length < 2) return `<p class="muted">Du skal bruge mindst 2 modne fade (whisky mindst 3 år efter EU's regler, rom mindst 1 år i spillet). Du har ${ready.length}${g.casks.length > ready.length ? `, og ${g.casks.length - ready.length} fade modner stadig` : ''}.</p><button class="btn blue wide" data-open="fadlager">ÅBN FADREOLEN</button>`;
         const sel = (panel.blendSel = (panel.blendSel || []).filter(id => ready.some(c => c.id === id)));
         const kind = sel.length ? ready.find(c => c.id === sel[0]).content : null;
-        let s = `<h4>Vælg 2-${window.Reollager ? Reollager.blendMax() : 4} fade til blendet</h4>${g.casks.length > ready.length ? `<p class="muted small">${g.casks.length - ready.length} fade er ikke modne endnu og vises ikke.</p>` : ''}<div class="cask-list">${ready.map(c => { const on = sel.includes(c.id), dis = kind && c.content !== kind; return `<button class="cask-pick ${on ? 'sel' : ''}" data-bsel="${c.id}" ${dis ? 'disabled' : ''}><b>${on ? '✅' : '⬜'} Fad nr. ${c.no || c.id}</b><small>${c.content === 'whisky' ? (c.peat ? 'Røget whisky' : 'Whisky') : 'Rom'} · ${caskTxt(c)} · ${fmtAge(ageYears(c))} · ${stars(caskQ(c))}${dis ? ' · kan ikke blandes med ' + (kind === 'rum' ? 'rom' : 'whisky') : ''}</small></button>`; }).join('')}</div>`;
+        let s = `<h4>Vælg 2-${window.Reollager ? Reollager.blendMax() : 4} fade til blendet</h4>${g.casks.length > ready.length ? `<p class="muted small">${g.casks.length - ready.length} ${g.casks.length - ready.length === 1 ? 'fad er' : 'fade er'} ikke modne endnu og vises ikke.</p>` : ''}<div class="cask-list">${ready.map(c => { const on = sel.includes(c.id), dis = kind && c.content !== kind; return `<button class="cask-pick ${on ? 'sel' : ''}" data-bsel="${c.id}" ${dis ? 'disabled' : ''}><b>${on ? '✅' : '⬜'} Fad nr. ${c.no || c.id}</b><small>${c.content === 'whisky' ? (c.peat ? 'Røget whisky' : 'Whisky') : 'Rom'} · ${caskTxt(c)} · ${fmtAge(ageYears(c))} · ${stars(caskQ(c))}${dis ? ' · kan ikke blandes med ' + (kind === 'rum' ? 'rom' : 'whisky') : ''}</small></button>`; }).join('')}</div>`;
         if (sel.length >= 2) {
           const B = blendInfo(sel.map(id => ready.find(c => c.id === id)));
           const so = [{ v: 'cs', t: `Fadstyrke · ${Math.round(B.n * 0.8)} fl.` }, { v: '46', t: `46 % · ${B.n} fl.` }, { v: '40', t: `40 % · ${Math.round(B.n * 1.12)} fl.` }];
@@ -4856,7 +4928,7 @@
         if (used < cap && (nm.length || rm.length)) {
           s += fillPanelHTML(nm, rm);
         } else if (used >= cap) s += `<p class="warn">Fadreolerne er fulde (${cap} fade). Tap et fad, eller byg en fadreol mere.</p>${count('fadlager') < maxOf('fadlager') ? `<button class="btn blue wide" data-act="more">➕ BYG EN FADREOL MERE · ${eqCost('fadlager')} <i class=coin-ic></i></button>` : ''}`;
-        else s += '<p class="muted small">Destillér new make i ⚗️ spirit still eller rom, og fyld det på fad her.</p><button class="btn blue wide" data-open="spiritstill">ÅBN SPIRIT STILL</button>';
+        else s += '<p class="muted small">Destillér new make i ⚗️ finbrændingskedlen eller rom, og fyld det på fad her.</p><button class="btn blue wide" data-open="spiritstill">ÅBN FINBRÆNDINGSKEDLEN</button>';
         s += tomSellHTML();   /* 2.2 FX (13m) */
         return s;
       }
@@ -5508,7 +5580,7 @@
     if (name === 'bstr' || name === 'bltd') setPut(name, segVal(name));   // valget af styrke og udgave huskes med det samme
     if (name === 'gin') {
       const v = segVal('gin'), box = $('.gparams', m); if (!box) return;
-      setPut('fermWhat', v);
+      setPut('fermWhat', v); setPut('fermWhatFor', fermNewest().id);   // F22-RET: valget gælder, indtil der kommer ny urt
       if (v === 'pils' || v === 'ipa') {
         const fresh = !seenStep('gaer_' + v), ys = setGet('yeast_' + v);   // 2.2 UI2: første gang uden opskrift, forvalgt gær og automatisk temperatur
         const yo = fresh ? [{ v: 'lager', t: 'Undergærende lager-gær' }, { v: 'ale', t: 'Overgærende ale-gær' }] : [{ v: 'lager', t: 'Undergærende lager-gær · til pilsner (8-13 °C)' }, { v: 'ale', t: 'Overgærende ale-gær · til IPA og ale (15-22 °C)' }];
@@ -6749,7 +6821,7 @@
       while ((slot = freeSlot('gaerkar')) >= 0) { const b = takeUnits('urt_wh', mine, capOf(stationObj('gaerkar', slot)), true); if (!b) break; auto('gaerkar', slot, { n: b.n || 1, label: '📋 Plan · whisky-wash', gaer: D.gaer ? R.gaer : undefined, dur: T.gaerWash, out: { t: 'wash', q: b.q, peat: b.peat, yld: b.yld } }, b); }
       if (D.anlaeg === 'hybrid' ? hybFree() : D.anlaeg !== 'pot' && hybAuto()) { const b = Hybrid.takeWash(mine, true); if (b) auto('hybrid', stillSlot('hybrid'), { n: b.n || 1, label: '📋 Plan · wash → new make (hybrid)', dur: Math.round(T.hybrid * speedF()), out: { t: 'newmake', q: b.q, peat: b.peat, yld: b.yld, rec: R.hyb() } }, b); }   // F4-hook
       if (freeSlot('washstill') >= 0 && !(D.anlaeg === 'hybrid' && owns('hybrid'))) { const b = takeUnits('wash', mine, capOf(stationObj('washstill')), true); if (b) auto('washstill', stillSlot('washstill'), { n: b.n || 1, label: '📋 Plan · wash → low wines', dur: Math.round(T.wash * speedF()), out: { t: 'lowwines', q: b.q, peat: b.peat, src: 'wh', yld: b.yld } }, b); }
-      if (freeSlot('spiritstill') >= 0) { const b = takeUnits('lowwines', mine, capOf(stationObj('spiritstill')), true); if (b) { const cu = CUTS[D.cut] ? D.cut : 'normal', cf = CUT_F[cu], n0 = b.n || 1, back = feintsOut('wh', n0); feintsIn('wh', n0, cf[1]); auto('spiritstill', stillSlot('spiritstill'), { n: n0, label: `📋 Plan · new make · ${cutName(cu)} snit`, dur: Math.round(T.spirit * speedF()), out: { t: 'newmake', q: b.q * cf[0], peat: b.peat, yld: (b.yld || 1) * (cf[1] + back), rec: Object.assign({}, R.pot) } }, b); } }   /* 2.2: planens snit og hastighed (samme faktorer og feints som i spirit still) */
+      if (freeSlot('spiritstill') >= 0) { const b = takeUnits('lowwines', mine, capOf(stationObj('spiritstill')), true); if (b) { const cu = CUTS[D.cut] ? D.cut : 'normal', cf = CUT_F[cu], n0 = b.n || 1, back = feintsOut('wh', n0); feintsIn('wh', n0, cf[1]); auto('spiritstill', stillSlot('spiritstill'), { n: n0, label: `📋 Plan · new make · ${cutName(cu)} snit`, dur: Math.round(T.spirit * speedF()), out: { t: 'newmake', q: b.q * cf[0], peat: b.peat, yld: (b.yld || 1) * (cf[1] + back), rec: Object.assign({}, R.pot) } }, b); } }   /* 2.2: planens snit og hastighed (samme faktorer og feints som i finbrændingskedlen) */
       if (inB('newmake')) planFill('newmake', mine, poor);
     } else if (D.kind === 'rum_let' || D.kind === 'rum_funky') {
       const RR = dplanRec(dplanSt(D)).rum, style = RR.style, col = RR.col;   // 2.2 N11b2: dunder og kolonne/pot fra den fælles opskrift (gamle planer: dunder til, kolonne når den findes)
@@ -7042,11 +7114,11 @@
     const starsN = q => (stars(q).match(/★/g) || []).length;
     const ginBar = () => {
       const r = ginR(), P = ginPred(r), RI = P.RI;
-      if (!RI) return { q: Math.round(P.q * 100), nm: null, top: '🍸 Gin', note: `Forventet kvalitet: ${stars(P.q)}`, html: `<p class="dp-info">Ginnen laves med ${setGet('meth', 'mac') === 'vap' ? 'dampkurv' : 'maceration'} som dit sidste valg i spirit still. Forventet kvalitet: <span class="stars">${stars(P.q)}</span>. Lær lektionen om egne opskrifter for at styre botanicals i planen.</p>` };
+      if (!RI) return { q: Math.round(P.q * 100), nm: null, top: '🍸 Gin', note: `Forventet kvalitet: ${stars(P.q)}`, html: `<p class="dp-info">Ginnen laves med ${setGet('meth', 'mac') === 'vap' ? 'dampkurv' : 'maceration'} som dit sidste valg i finbrændingskedlen. Forventet kvalitet: <span class="stars">${stars(P.q)}</span>. Lær lektionen om egne opskrifter for at styre botanicals i planen.</p>` };
       const nm = PROFILE_NAME[RI.profile] || 'gin', sN = starsN(P.q);
       const om = (g.orders || []).map(x => orderById[x.oid]).filter(o => o && o.sku === 'gin').map(o => { const ok = RI.isGin && (!o.prof || o.prof === RI.profile) && sN >= (o.minStars || 0); return `<small class="${ok ? 'good' : 'bad'}">${ok ? '✅ Passer til' : '⚠️ Passer ikke til'} ${o.customer}: ${o.text}${ok ? '' : ` (vil have ${o.prof ? (PROFILE_NAME[o.prof] || o.prof) + ' og ' : ''}mindst ${o.minStars} ★)`}</small>`; }).join('');
       return { q: Math.round(P.q * 100), nm: RI.isGin ? nm : 'ikke gin', top: `🍸 ${r.name}${advOn() ? (ginChg(r) ? ' (ændret i planen)' : ' (planens opskrift)') : ''}`, note: `${RI.isGin ? nm : 'ikke gin'} · ${stars(P.q)} ${Math.round(P.q * 100)} %`,
-        html: `<div class="blend-prev dp-ginbar"><b>${RI.isGin ? '✅ Det er gin' : '⚠️ Ikke gin: sælges som spiritus med smag'} · ${nm}</b><small>Forventet kvalitet på flasken: <span class="stars">${stars(P.q)}</span> (${Math.round(P.q * 100)} %) · ${RI.kinds} botanicals · ${RI.units} pose${RI.units > 1 ? 'r' : ''} botanicals pr. batch · ${r.meth === 'vap' ? 'dampkurv' : 'maceration'}</small>${RI.notes.map(n => `<small>• ${n}</small>`).join('')}${om ? `<small><b>Åbne ginordrer</b></small>${om}` : ''}</div><p class="dp-info">Gin har intet smagshjul. Profilen kommer fra de botanicals, der fylder mest, og kvaliteten fra balancen, metoden, spirit stills niveau og laboratoriet.</p>` };
+        html: `<div class="blend-prev dp-ginbar"><b>${RI.isGin ? '✅ Det er gin' : '⚠️ Ikke gin: sælges som spiritus med smag'} · ${nm}</b><small>Forventet kvalitet på flasken: <span class="stars">${stars(P.q)}</span> (${Math.round(P.q * 100)} %) · ${RI.kinds} botanicals · ${RI.units} pose${RI.units > 1 ? 'r' : ''} botanicals pr. batch · ${r.meth === 'vap' ? 'dampkurv' : 'maceration'}</small>${RI.notes.map(n => `<small>• ${n}</small>`).join('')}${om ? `<small><b>Åbne ginordrer</b></small>${om}` : ''}</div><p class="dp-info">Gin har intet smagshjul. Profilen kommer fra de botanicals, der fylder mest, og kvaliteten fra balancen, metoden, finbrændingskedlens niveau og laboratoriet.</p>` };
     };
     // F22-PLANTOP: toppen viser hjulet med ikoner, den forrige form (stiplet), ▲▼ og den sidste ændring i ord
     const DP_SEGN = { 'dp-kind': 'Produkt', 'dp-mash': '🌡️ Mæskning', 'dp-stamme': '🧫 Gær', 'dp-anl': '⚗️ Anlæg', 'dp-cut': '✂️ Snit', 'dp-hast': '🐢 Destillation', 'dp-fad': '🛢️ På fad', 'dp-cask': '🛢️ Fadtype', 'dp-vol': '📏 Fadstørrelse', 'dp-t': '⏳ Lagring',
@@ -7164,7 +7236,7 @@
         h += `<div class="dp-card"><h4>🪣 Gæring</h4>${gh}</div>`;
         let dh = '';
         if (hasHyb()) {
-          const o = Hybrid.obj(), Z = Hybrid.SIZES[Hybrid.sizeK(o)], I = Hybrid.inst(o), ao = [{ v: 'auto', t: 'Begge<br><small>hybrid, når wash still er optaget</small>' }, { v: 'pot', t: 'Pot stills' }, { v: 'hybrid', t: 'Hybrid­anlæg' }];
+          const o = Hybrid.obj(), Z = Hybrid.SIZES[Hybrid.sizeK(o)], I = Hybrid.inst(o), ao = [{ v: 'auto', t: 'Begge<br><small>hybrid, når råbrændingskedlen er optaget</small>' }, { v: 'pot', t: 'Pot stills' }, { v: 'hybrid', t: 'Hybrid­anlæg' }];
           dh += `<label>Anlæg</label>${seg('dp-anl', ao, segSel(ao, st.anl))}<p class="dp-info">⚗️ Hybridanlægget: <b>${Z.navn} kedel (${Z.L.toLocaleString('da-DK')} L)</b> · ca. ${Hybrid.flasker(o)} flasker pr. wash. ${adv ? `Pladerne (${I.plader || 0}) sidder fast i anlægget.` : 'Snit og dephlegmator følger dine sidste valg i anlægget.'}</p>`;
           if (adv && st.anl !== 'pot') {
             const hso = Object.keys(HYB_SN).map(v => ({ v, t: HYB_SN[v][2] }));
@@ -7175,7 +7247,7 @@
         }
         if (st.anl !== 'hybrid') {
           const co = [{ v: 'smalt', t: 'Smalt<br><small>renere, 80 % sprit</small>' }, { v: 'normal', t: 'Normalt' }, { v: 'bredt', t: 'Bredt<br><small>tungere, 120 %</small>' }];
-          dh += `<label>Snit i spirit still</label>${seg('dp-cut', co, segSel(co, st.cut))}`;
+          dh += `<label>Snit i finbrændingskedlen</label>${seg('dp-cut', co, segSel(co, st.cut))}`;
           const ho = [{ v: 'langsom', t: '🐢 Langsom<br><small>×1,3 tid</small>' }, { v: 'normal', t: 'Normal' }, { v: 'hurtig', t: '🐇 Hurtig<br><small>×0,75 tid</small>' }];
           dh += `<label>Hastighed</label>${DA.isDone('l25') ? seg('dp-hast', ho, segSel(ho, st.hast)) : lockL('l25')}`;
         }
@@ -7186,7 +7258,7 @@
         if (adv) {   // 2.2 N11b2: dunder (tung rom) og kolonne eller pot still (let rom)
           if (st.kind === 'rum_funky') {
             const dgo = owns('dundergrube'), du = [{ v: '1', t: '🕳️ Med dunder<br><small>flere estere, mere frugt</small>', dis: !dgo }, { v: '0', t: 'Uden dunder<br><small>renere</small>' }], nR = Math.max(1, Math.min(capOf(stationObj('romkar')) || 1, st.n));
-            rh += `<label>Dunder i gæringen</label>${seg('dp-dun', du, dgo && A.dun ? 0 : 1)}${dgo ? (A.dun ? `<div class="dp-vid">${window.Lab && Lab.vidHTML ? Lab.vidHTML('dunder', 5) : ''}</div><p class="dp-info">Dundergruben har <b>${num(g.dunder || 0, 0)}</b> dunder nu, og en batch på ${nR} bruger op til ${nR}. ${(g.dunder || 0) < nR ? `Forudsigelsen regner med det, der er i gruben nu (${Math.round(100 * (g.dunder || 0) / nR)} % af batchen). ` : ''}Hver gang wash still destillerer rom-wash, kommer der dunder i gruben igen. Mangler der dunder, gærer batchen med det, der er, og bliver mindre funky.</p>` : '<p class="dp-info">Uden dunder bliver den tunge rom renere og mindre frugtig.</p>') : '<p class="dp-lock">🔒 Byg en 🕳️ dundergrube for at bruge dunder.</p>'}<p class="dp-info">Tung rom destilleres i pot still, som bevarer de tunge estere.</p>`;
+            rh += `<label>Dunder i gæringen</label>${seg('dp-dun', du, dgo && A.dun ? 0 : 1)}${dgo ? (A.dun ? `<div class="dp-vid">${window.Lab && Lab.vidHTML ? Lab.vidHTML('dunder', 5) : ''}</div><p class="dp-info">Dundergruben har <b>${num(g.dunder || 0, 0)}</b> dunder nu, og en batch på ${nR} bruger op til ${nR}. ${(g.dunder || 0) < nR ? `Forudsigelsen regner med det, der er i gruben nu (${Math.round(100 * (g.dunder || 0) / nR)} % af batchen). ` : ''}Hver gang råbrændingskedlen destillerer rom-wash, kommer der dunder i gruben igen. Mangler der dunder, gærer batchen med det, der er, og bliver mindre funky.</p>` : '<p class="dp-info">Uden dunder bliver den tunge rom renere og mindre frugtig.</p>') : '<p class="dp-lock">🔒 Byg en 🕳️ dundergrube for at bruge dunder.</p>'}<p class="dp-info">Tung rom destilleres i pot still, som bevarer de tunge estere.</p>`;
           } else {
             const ko = owns('kolonne'), co = [{ v: 'kolonne', t: '🫧 Kolonne<br><small>let og ren</small>', dis: !ko }, { v: 'pot', t: '🏺 Pot still<br><small>mere fylde</small>' }];
             rh += `<label>Anlæg</label>${seg('dp-kol', co, ko && A.kol !== 'pot' ? 0 : 1)}<p class="dp-info">${ko ? (A.kol === 'pot' ? 'Pot still giver let rom mere fylde og flere estere, men den bliver lidt tungere end stilen.' : 'Kolonnen giver en ren, let rom med lidt fylde. Det er selve stilen.') : '🔒 Byg en 🫧 kolonne for at destillere let rom i kolonne. Indtil da bruger planen pot still.'}</p><p class="dp-info">Let rom gæres kort uden dunder.</p>`;
@@ -7457,16 +7529,35 @@
   }
   let avT = 0;
   DA.openStaff = () => openDrawer('staff');
+  // F22-MARK3D: den kampagne, der kører lige nu (event, manuel kampagne de første 2 min. eller marketingmedarbejderens seneste i 90 sek.). Kun til 3D.
+  function mktKamp() {
+    const g = G(), t = now(), ev = eventNow(), ca = g.campAt || {}, last = Object.keys(ca).sort((a, b) => ca[b] - ca[a])[0];
+    let id = null, t0 = 0;
+    if (ev) { id = ev.id; t0 = ev.until; }
+    else if (last && t - ca[last] < 2 * 60 * SEC) { id = last; t0 = ca[last]; }
+    else if (g.mktLast && t - g.mktLast < 90 * SEC) { id = g.mktLastId || 'some'; t0 = g.mktLast; }
+    if (!id) return null;
+    const c = CAMPAIGNS.find(x => x.id === id) || CAMPAIGNS[0];
+    return { id: c.id, icon: c.icon, navn: c.name, ev: !!c.ev, t0 };
+  }
   const STAFF_ZONE = { bryghus: 'bryghus', destil: 'destil', romhal: 'romhal', fadlager: 'fadlager', smagerum: 'smagehus', butik: 'butikhus', marketing: 'butikhus', kaelder: 'fadlager', bar: 'bar' };
   const bridge = {
     COLS, ROWS, GATE, SECTIONS, TREES, PATHS,
     reol: uid => window.Reollager ? Reollager.counts(Math.max(0, objsOf('reollager').findIndex(o => o.uid === uid))) : { etager: [0, 0, 0] },   // F7b-hook: 3D-reollageret (etager = [top, midt, bund])
     varm: uid => { const os = objsOf('varmtlager'), i = Math.max(0, os.findIndex(o => o.uid === uid)), cs = (varmPack()[i] || { cs: [] }).cs, st = varmSet(); return { n: cs.length, sv: cs.length ? cs.some(c => c.varmSv) : st.sv, T: cs.length ? Math.round(cs.reduce((a, c) => a + (c.varmT != null ? c.varmT : 25), 0) / cs.length) : st.T }; },   // F5b-hook: til 3D (scene3d: bridge.varm(uid)); lagerets egen T (gennemsnit) og antal fade
     kael: () => { const k = G().kael; return { built: owns('kaelder'), lv: owns('kaelder') ? lvOfObj(objsOf('kaelder')[0]) : 0, res: k ? resUsed() : 0, slots: kSlots(), auction: !!(k && k.auc), book: k ? Object.keys(k.book).length : 0, ages: k ? k.res.map(c => ({ age: ageYears(c) })).sort((a, b) => b.age - a.age).slice(0, 6) : [] }; },   // 2.2 FX3: de ældste fade i reserven vises med farve og kridtmærke
-    staff: () => (G().staff || []).filter(p => p.at).map(p => Object.assign({ id: p.id, zone: STAFF_ZONE[p.at] }, staffSpot(p))),
+    staff: () => (G().staff || []).filter(p => p.at).map(p => Object.assign({ id: p.id, zone: STAFF_ZONE[p.at] }, staffSpot(p), p.at === 'marketing' ? { mkt: true, working: !!mktKamp() } : null)),   // F22-MARK3D: marketing arbejder ved kontoret i butikken (3D)
+    mkt: () => { const k = mktKamp(); return { kend: G().kend, kamp: k, gaester: eventNow() ? 4 : k ? 1 : 0 }; },   // F22-MARK3D: kun visning (kendskab, aktiv kampagne og ekstra gæster i 3D)
+    shelf3d: uid => {   // F22-MARK3D: hvor mange flasker der står på butikkens disk/reol (3D-hylderne følger lageret)
+      const o = objByUid(uid); if (!o || !owns('shop')) return null;
+      const tp = l => l.sku ? ptype(l.sku) : 'whisky';
+      if (o.type === 'shop') return { n: Math.min(hylTotal(), deskCap()), cap: Math.max(1, deskCap()), t: G().stock.filter(l => l.rel !== false && hylOf(l) > 0).map(tp) };
+      const E = eqById[o.type]; if (!E || !E.shelf || E.shelf === 'merch' || zoneAt(o.c, o.r) !== 'butikhus') return null;
+      return { n: shelfFill(o).length, cap: E.cap, t: G().stock.filter(l => l.rel !== false && hylOf(l) > 0 && (!o.ware || l.sku === o.ware)).map(tp) };
+    },
     parkLv: () => parkLv(),
     heroLook: () => S().hero || {},
-    visitorN: () => Math.min(8, 1 + parkCap() + (eventNow() ? 2 : 0)),
+    visitorN: () => Math.min(eventNow() ? 10 : 8, 1 + parkCap() + (eventNow() ? 4 : mktKamp() ? 1 : 0)),   // F22-MARK3D: flere synlige gæster under en kampagne (kun 3D, før +2 ved events)
     tasteNow: () => 0,   /* 2.2 smagehus 2: almindelige gæster smager ikke længere enkeltvis; de kommer på hold (bridge.hold) */
     hold: () => { const h = G().hold; return h && h.cur ? { id: h.cur.id, n: h.cur.n, left: Math.max(0, h.cur.end - now()) / 1000 } : null; },
     holdDoor: () => { const d = doorsOf('smagehus')[0]; return d ? d.out : null; },
@@ -7773,6 +7864,7 @@
       <small class="muted">🍾 ${f(v.bn)} fl. · ${f(v.bt)} <i class=coin-ic></i>${v.cn ? ` &nbsp;·&nbsp; 🛢️ ${v.cn} ${v.cn === 1 ? 'fad' : 'fade'} · ${f(v.ct)} <i class=coin-ic></i>` : ''}</small>
       <details class="fx-lv-how"><summary>Sådan regnes den</summary><small>Flaskerne tæller med deres fulde salgspris (den samme værdi, som står ved hvert parti nedenfor). Fadene tæller med det skøn, fadreolen viser: de flasker, fadet giver nu, gange prisen ved dets alder og kvalitet. Det er et skøn: afgiften og kanalens andel (fx grossistens ${Math.round(CH.grossist * 100)} %) er ikke trukket fra, og fadene stiger i værdi, mens de lagrer.</small></details></div></div>`;
   }
+  const lotOpen = new Set();   // 2.2 F22-MOBIL: hvilke lagerkort er foldet ud
   function renderSales(v, keepScroll) {
     const g = G(), y = window.scrollY, ex = expertise(), cm = curMission();
     g.flags.salesSeen = true;
@@ -7804,7 +7896,7 @@
         return `<div class="oc ${ok ? 'ready' : ''} ${o.rush ? 'rush' : ''}${sgr && sgr.oid === o.id ? ' sg-on' : ''}"><div class="oc-top"><small class="cust">${d.customer}</small>${o.rush ? '<em class="oc-tag rush">⚡ Haster +30 %</em>' : ''}${loyal(d.customer) ? '<em class="oc-tag loy">⭐ Stamkunde</em>' : ''}</div>
           <div class="oc-mid"><span class="oc-ic">${SKU[d.sku].icon}</span><div><b>${d.qty} × ${d.anyWh ? 'Whisky' : SKU[d.sku].name}</b><small>${d.text}</small></div></div>
           <small class="oc-req">Kræver <span class="stars">${'★'.repeat(d.minStars)}${'☆'.repeat(5 - d.minStars)}</span>${d.prof ? ` · profil: <b>${PROFILE_NAME[d.prof] || d.prof}</b>` : ''}${d.minAge ? ` · mindst <b>${d.minAge} år</b> fra 🕯️ kælderen · samlerpris +40 %` : ''}</small>
-          ${d.mal ? `<small class="oc-prof">🎯 ${pj ? `Bedste parti: match <b>${pj.pct} %</b>${pj.ok ? (pj.m > 0.85 ? ` · bonus +${Math.round((pj.f - 1) * 100)} %` : ' · normalpris') : ` · <span class="pj-miss">⚠️ ${pj.why}</span>`}` : 'Du har ingen flasker endnu.'}</small><button class="btn small blue${sgHl(sgr, o, 0)}" data-ptarget="${o.id}">🎯 SE SMAGSMÅL</button>${sgCardHTML(sgr, o, d)}` : ''}
+          ${d.mal ? `<small class="oc-prof">🎯 ${pj ? `Bedste parti: ${pjMatch(pj, 1)}${pj.ok ? (pj.pct == null ? ' · normalpris' : pj.m > 0.85 ? ` · bonus +${Math.round((pj.f - 1) * 100)} %` : ' · normalpris') : ` · <span class="pj-miss">⚠️ ${pj.why}</span>`}` : 'Du har ingen flasker endnu.'}</small><button class="btn small blue${sgHl(sgr, o, 0)}" data-ptarget="${o.id}">🎯 SE SMAGSMÅL</button>${sgCardHTML(sgr, o, d)}` : ''}
           <small>Du har ${have}/${d.qty}${all > have ? ` (+${all - have}, der ikke opfylder kravet${d.prof ? ' om profil eller stjerner' : ''})` : ''} · ca. ${est} <i class=coin-ic></i></small>
           ${ok && !o.rush ? '' : sgr && sgr.oid === o.id ? '<small class="oc-time">⏳ Kunden venter, mens du laver whiskyen</small>' : `<div class="oc-tbar ${pct < 25 ? 'low' : ''}"><i style="width:${pct}%"></i></div><small class="oc-time">⏳ ${Math.max(1, Math.ceil(left / 60000))} min.</small>`}
           <div class="oc-btns"><button class="btn small ${ok ? 'green' : 'ghost'}${ok && d.mal ? sgHl(sgr, o, 6) : ''}" data-deliver="${o.id}" ${ok ? '' : 'disabled'}>LEVÉR</button>${ok ? '' : `<button class="btn small ghost" data-decline="${o.id}">✕</button>`}</div></div>`;
@@ -7816,17 +7908,21 @@
       <h3 class="sec-title">🍾 Lager <small class="muted">${lagerUsed().toLocaleString('da-DK')}/${lagerCap().toLocaleString('da-DK')} flasker</small>${built('butikhus') && g.stock.some(l => l.rel !== false) ? '<button class="btn small blue sec-btn" data-allocall="1">⚡ FORDEL ALT</button>' : ''}</h3>
       <div class="lots">${relLots.length ? (S().lotsAll ? relLots : relLots.slice(0, LOT_MAX)).map(l => {
         const k = SKU[l.sku], val = unitValue(l), per = netPer(l, 'grossist'), n = Math.min(l.qty, Math.floor(g.gross)), lb = l.labelCol || (l.label && LABELS[l.label]);
-        return `<div class="lot"><span class="lot-icon">${k.icon}</span><span data-wheel="${l.id}" style="cursor:pointer">${wheelS(l.prof)}</span><div class="lot-body"><b>${l.medal ? MEDAL[l.medal].icon + ' ' : ''}${lotName(l)}${l.name ? ` <small class="muted">${k.name}</small>` : ''}${l.age >= 1 ? ` · ${Math.floor(l.age)} år` : ''}</b><small>${lb ? `<span class="lbl-chip" style="background:${lb.bg};color:${lb.fg}">${lb.name}</span> ` : ''}${resOrd(l) ? '<span class="oc-tag spc">🎩 Reserveret til kunden</span> ' : ''}<span class="qtag ${qClass(l.q)}">${stars(l.q)} ${qLabel(l.q)}</span> · værdi ${num(val, 1)} <i class=coin-ic></i>/fl.${dutyOf(l.sku) ? ` · afgift ${num(dutyOf(l.sku), 1)}` : ''} · <span class="gross-pay">grossist betaler ${num(per, 1)} <i class=coin-ic></i></span></small></div>
-          ${built('butikhus') ? `<small class="alloc-line">💻 Web ${l.web || 0} · 🛍️ Butik ${l.shop || 0} · 📦 Fri ${freeOf(l)} <button class="btn small orange" data-alloc="${l.id}">FORDEL</button></small>` : ''}<b class="lot-qty">×${l.qty}</b><div class="lot-btns"><button class="btn small ghost" data-sell="${l.id}:1" ${g.gross >= 1 ? '' : 'disabled'}>🚚 SÆLG 1 FL. · ${Math.round(per)} <i class=coin-ic></i></button><button class="btn small ghost" data-sell="${l.id}:all" ${n ? '' : 'disabled'}>${n ? `🚚 SÆLG ${n === l.qty ? `ALLE ${n}` : n} FL. · ${Math.round(per * n)} <i class=coin-ic></i>` : '🚚 GROSSISTEN HAR KØBT NOK · VENT LIDT'}</button></div></div>`;
+        // 2.2 F22-MOBIL (A-audit nr. 15): kompakt lagerkort. Én linje med navn, antal og kvalitet, de tre knapper samlet nedenunder.
+        // Tryk på linjen for at folde smagshjul, etiket, værdi og fordeling ud
+        const isOpen = lotOpen.has(l.id), allTx = n ? `SÆLG ${n === l.qty ? 'ALLE' : n}` : 'VENT';
+        return `<div class="lot lot-c"><details class="lot-more" data-lotd="${l.id}" ${isOpen ? 'open' : ''}><summary class="lot-top" aria-label="Vis detaljer"><span class="lot-icon">${k.icon}</span><b class="lot-nm">${l.medal ? MEDAL[l.medal].icon + ' ' : ''}${lotName(l)}${l.age >= 1 ? ` · ${Math.floor(l.age)} år` : ''}</b><span class="lot-q ${qClass(l.q)}" title="${qLabel(l.q)}">${stars(l.q)}</span><b class="lot-qty">${l.qty.toLocaleString('da-DK')} fl.</b><span class="lot-fold" aria-hidden="true"></span></summary><div class="lot-more-in"><span data-wheel="${l.id}" style="cursor:pointer">${wheelS(l.prof)}</span><div class="lot-body">${l.name ? `<b>${k.name}</b>` : ''}<small>${lb ? `<span class="lbl-chip" style="background:${lb.bg};color:${lb.fg}">${lb.name}</span> ` : ''}${resOrd(l) ? '<span class="oc-tag spc">🎩 Reserveret til kunden</span> ' : ''}<span class="qtag ${qClass(l.q)}">${stars(l.q)} ${qLabel(l.q)}</span> · værdi ${num(val, 1)} <i class=coin-ic></i>/fl.${dutyOf(l.sku) ? ` · afgift ${num(dutyOf(l.sku), 1)} <i class=coin-ic></i>/fl.` : ''} · <span class="gross-pay">grossisten betaler ${num(per, 1)} <i class=coin-ic></i>/fl.</span></small>${built('butikhus') ? `<small class="alloc-line">💻 Web ${l.web || 0} · 🛍️ Butik ${l.shop || 0} · 📦 Fri ${freeOf(l)} fl.</small>` : ''}</div></div></details>
+          <div class="lot-btns"><button class="btn small ghost" data-sell="${l.id}:1" ${g.gross >= 1 ? '' : 'disabled'} aria-label="Sælg 1 flaske til grossisten for ${Math.round(per)} mønter">🚚 SÆLG 1<small>${Math.round(per)} <i class=coin-ic></i></small></button><button class="btn small ghost" data-sell="${l.id}:all" ${n ? '' : 'disabled'} aria-label="${n ? `Sælg ${n} flasker til grossisten for ${Math.round(per * n)} mønter` : 'Grossisten har købt nok. Vent lidt'}">🚚 ${allTx}<small>${n ? `${n.toLocaleString('da-DK')} fl. · ${Math.round(per * n).toLocaleString('da-DK')} <i class=coin-ic></i>` : 'grossisten er fuld'}</small></button>${built('butikhus') ? `<button class="btn small orange" data-alloc="${l.id}">📦 FORDEL<small>💻 ${l.web || 0} · 🛍️ ${l.shop || 0}</small></button>` : ''}</div></div>`;
       }).join('') : (unrel.length ? '<p class="muted empty">Dine flasker venter på lancering ovenfor.</p>' : '<p class="muted empty">Lageret er tomt. Tap øl, gin eller rom i 🍾 aftapningsanlægget.</p>')}</div>
       ${relLots.length > LOT_MAX ? `<button class="btn ghost wide" data-lotsall="1">${S().lotsAll ? 'VIS FÆRRE PARTIER' : `VIS ALLE ${relLots.length} PARTIER`}</button>` : ''}
       ${compCardHTML()}
       </div><div class="spane" data-p="mkt">
-      <h3 class="sec-title">📣 Marketing</h3>
-      ${stratCardHTML()}
-      <p class="muted small">Kendskab giver flere bestillinger, flere salg i webshoppen og flere gæster. Det falder, når du ikke laver marketing.</p>
-      ${built('butikhus') ? `${staffBoxHTML('marketing')}${staffAt('marketing').length ? `<p class="mkt-stat ${g.mktStat === 'poor' ? 'warn' : 'muted'} small">${g.mktStat === 'poor' ? `⏸ Venter: der skal være mindst ca. ${g.mktNeed} <i class=coin-ic></i> i kassen til en kampagne og 2 minutters løn og drift.` : g.mktStat === 'goal' ? '✓ Kendskabet er på målet. Medarbejderen venter, til det falder.' : g.mktLast ? `✓ Sidste kampagne for ${Math.max(1, Math.round((now() - g.mktLast) / 60000))} min. siden: kendskab +${g.mktGain}.` : 'Medarbejderen kører en kampagne hvert 1,5 minut, når kendskabet er under målet.'}</p><div class="mkt-goal"><small>Mål for kendskab (nu ${Math.round(g.kend)}):</small>${[30, 50, 70, 90].map(v2 => `<button class="chip ${(g.mktGoal || 50) === v2 ? 'sel' : ''}" data-mgoal="${v2}">${v2}</button>`).join('')}</div>` : ''}` : ''}
+      <h3 class="sec-title">📣 Marketing <small class="muted">kendskab ${Math.round(g.kend)}/100</small></h3>
+      <p class="muted small mkt-lead">Kendskab giver flere bestillinger, webshop-salg og gæster. Det falder uden marketing.</p>
+      ${built('butikhus') ? `${staffAt('marketing').length ? `<p class="mkt-stat ${g.mktStat === 'poor' ? 'warn' : 'muted'} small">${g.mktStat === 'poor' ? `⏸ Venter: der skal være mindst ca. ${g.mktNeed} <i class=coin-ic></i> i kassen til en kampagne og 2 minutters løn og drift.` : g.mktStat === 'goal' ? '✓ Kendskabet er på målet. Medarbejderen venter, til det falder.' : g.mktLast ? `✓ Sidste kampagne for ${Math.max(1, Math.round((now() - g.mktLast) / 60000))} min. siden: kendskab +${g.mktGain}.` : 'Medarbejderen kører en kampagne hvert 1,5 minut, når kendskabet er under målet.'}</p><div class="mkt-goal"><small>Mål for kendskab (nu ${Math.round(g.kend)}):</small>${[30, 50, 70, 90].map(v2 => `<button class="chip ${(g.mktGoal || 50) === v2 ? 'sel' : ''}" data-mgoal="${v2}">${v2}</button>`).join('')}</div>` : ''}` : ''}   <!-- 2.2 F22-MOBIL (A-09): mål og kampagner først, strategi og ansatte bagefter -->
       <div class="camps">${CAMPAIGNS.filter(c => !c.ev || built('butikhus')).map(c => { const lock = c.req && !DA.isDone(c.req) ? `🔒 Lektion: ${lt(c.req)}` : c.need && !c.need() ? `🔒 ${c.why}` : '', can = !lock && S().coins >= c.cost; return `<div class="camp ${lock ? 'locked' : ''}"><span>${c.icon}</span><div><b>${c.name}</b><small>${lock || (c.ev ? `🎟️ ${num(c.mult, 1)}× gæster i ${c.mins} min. · 📣 +${c.kend}` : `📣 +${c.kend}${c.rep ? ` · ⭐ +${c.rep}` : ''}`)}</small></div>${(() => { const cd = 2 * 60 * SEC - (now() - ((G().campAt || {})[c.id] || 0)); return cd > 0 ? `<button class="btn small ghost" disabled>⏳ ${Math.ceil(cd / 60000)} min.</button>` : `<button class="btn small ${can ? 'blue' : 'ghost'}" data-camp="${c.id}" ${can ? '' : 'disabled'}>${c.cost} <i class=coin-ic></i></button>`; })()}</div>`; }).join('')}</div>
+      ${stratCardHTML()}
+      ${built('butikhus') ? staffBoxHTML('marketing') : ''}
       <p class="muted small">Før hver kampagne skal du godkende reklamen efter reglerne. ${DA.isDone('m2') ? '📖 Du har taget lektionen om reklameregler: +20 % kendskab fra kampagner.' : '💡 Tag den valgfri lektion "Reklameregler" for +20 % kendskab fra kampagner.'}</p>
       </div><div class="spane" data-p="econ">
       <div class="channels">
@@ -7835,7 +7931,7 @@
         <div class="ch ${owns('shop') ? 'on' : ''}"><span>🛍️</span><b>Gæster</b><small>${built('butikhus') ? `${parkCap()} ad gangen${parkLv() ? '' : ' (køb parkering)'} · ${owns('shop') ? `${allocTotal('shop')} fl. i butikken · ${Math.round(CH.butik * 100)} %` : 'byg en butik'}${mood() ? ` · stemning +${Math.round((moodFactor() - 1) * 100)} %` : ''}` : 'Kræver butikken'}</small></div>
       </div>
       ${DA.isDone('l19') ? '<button class="btn blue wide" data-econ="1">📊 ØKONOMI: HVAD TJENER DU PÅ EN FLASKE?</button>' : ''}
-      <details class="muted small duty-note"><summary>🧭 Sådan sælger du</summary><b>🚚 Grossist:</b> hurtige penge, men under halv pris (45 %). <b>📬 Bestillinger:</b> bedst betalt, kræver kvalitet og viden. <b>💻 Webshop:</b> sælger af sig selv til en god pris, men kun hvis folk kender dig (marketing). <b>🛍️ Gæster:</b> kommer efter dit kendskab, smager i smagerummet og køber i butikken til den bedste pris. Du bestemmer selv, hvor mange flasker hver kanal får (FORDEL).</details>
+      <details class="muted small duty-note"><summary>🧭 Sådan sælger du</summary><b>🚚 Grossist:</b> hurtige penge, men under halv pris (45 %). <b>📬 Bestillinger:</b> bedst betalt, kræver kvalitet og viden. <b>💻 Webshop:</b> sælger af sig selv til en god pris, men kun hvis folk kender dig (marketing). <b>🛍️ Gæster:</b> kommer efter dit kendskab, smager i smagehuset og køber i butikken til den bedste pris. Du bestemmer selv, hvor mange flasker hver kanal får (FORDEL).</details>
       <details class="muted small duty-note"><summary>🧾 Sådan virker afgiften</summary>I virkeligheden betales afgiften, når spritten forlader dit afgiftsfrie lager (oplaget), og den angives hver måned. I spillet trækkes den, når flasken sælges. Spiritus: 150 kr. pr. liter ren alkohol (42 kr. for 70 cl på 40 %), i spillet ${num(DUTY_BOTTLE, 1)} <i class=coin-ic></i> pr. flaske. Afgiften afhænger af alkoholen, ikke af prisen, så den fylder mest på billig spiritus. Øl: ølafgift og et gebyr til pantsystemet (Dansk Retursystem), i spillet ${num(BEER_FEE, 2)} <i class=coin-ic></i> pr. flaske. Selve pantbeløbet får kunden tilbage. Små, uafhængige destillerier kan få nedslag i afgiften på sprit, de selv har destilleret (se lektionen). I spillet er det forenklet, så alle flasker betaler fuld afgift.</details>
       ${investHTML()}
       <h3 class="sec-title">🧾 Salgslog</h3>
@@ -7884,6 +7980,7 @@
     $$('[data-launch]', v).forEach(b => b.onclick = () => launchLot(+b.dataset.launch));
     $$('[data-launchq]', v).forEach(b => b.onclick = () => launchLot(+b.dataset.launchq, true));
     $$('[data-alloc]', v).forEach(b => b.onclick = () => openAlloc(+b.dataset.alloc));
+    $$('[data-lotd]', v).forEach(d => d.ontoggle = () => { if (d.open) lotOpen.add(+d.dataset.lotd); else lotOpen.delete(+d.dataset.lotd); });   // 2.2 F22-MOBIL
     const showPane = id => { S().salesPane = id; $$('.spane', v).forEach(x => { x.hidden = x.dataset.p !== id; }); $$('.sales-nav [data-pane]', v).forEach(x => x.classList.toggle('on', x.dataset.pane === id)); };
     showPane(pane);
     $$('[data-pane]', v).forEach(b => b.onclick = () => { showPane(b.dataset.pane); DA.save(); const nav = $('.sales-nav', v); if (nav && nav.getBoundingClientRect().top < 0) nav.scrollIntoView({ block: 'start' }); });
@@ -7982,7 +8079,8 @@
   }
   function stratCardHTML() {
     const b = G().brand || {}, t = TARGETS[b.target], st = STYLES[b.style];
-    return `<div class="strat-card"><div><b>🧭 Din brandstrategi</b><small>${t ? `${t.icon} <b>${t.name}</b> · ${t.desc}` : 'Ingen målgruppe valgt endnu.'}</small><small>${st ? `${st.icon} <b>${st.name}</b> · ${st.desc}` : 'Ingen stil valgt endnu.'}</small></div><button class="btn small blue" data-strat="1">${t || st ? 'SKIFT' : 'VÆLG'}</button></div>`;
+    // 2.2 F22-MOBIL (A-09): kun navnene vises; forklaringen ligger i en fold
+    return `<div class="strat-card"><div><b>🧭 Brandstrategi</b><small>${t ? `${t.icon} <b>${t.name}</b>` : 'Ingen målgruppe'} · ${st ? `${st.icon} <b>${st.name}</b>` : 'ingen stil'}</small>${t || st ? `<details class="strat-more"><summary>Hvad giver det?</summary>${t ? `<small>${t.icon} ${t.desc}</small>` : ''}${st ? `<small>${st.icon} ${st.desc}</small>` : ''}</details>` : ''}</div><button class="btn small blue" data-strat="1">${t || st ? 'SKIFT' : 'VÆLG'}</button></div>`;
   }
   const trendHTML = () => { const tr = trend(); return tr ? `<div class="trend-banner">${tr.icon} <b>${tr.name}!</b> ${tr.text} <small>${fmtSec(G().trend.until - now())} tilbage</small></div>` : ''; };
 
@@ -8368,7 +8466,7 @@
       [`I laboratoriet prøver vi ${V ? V.navn.toLowerCase().replace(/,.*$| \(.*\)$/, '') : 'en variabel'} på 3 niveauer og ser, hvad der sker med ${SG_AXN[lp ? lp.a : 'F']}. Det er et forsøg.`, '🔬 TIL LABORATORIET'],
       [`Se dit fund: hvilken værdi giver mest ${SG_AXN[lp ? lp.a : 'F']}? Når du kender den på ★★, står din viden ved skyderen i maskinen, og du vælger selv værdien.`, '📋 TIL LABORATORIET'],
       [`Nu en ny whisky-batch: mæsk, gær og destillér.${t0 ? ` Vigtigst for ${SG_AXN[a0.a]}: ${t0[1].charAt(0).toLowerCase() + t0[1].slice(1)} (${t0[2]}).` : ''}`, '🥣 TIL MÆSKEKARRET'],
-      sgWhere(r) !== 'fadlager' ? [`Batchen er på vej: mæskekar → gærkar → wash still → spirit still. Næste stop: ${eqById[sgWhere(r)].name.toLowerCase()}. Når new make er klar, fylder du den på fad.${fadTip ? ` Til dette ønske: ${fadTip[1].charAt(0).toLowerCase() + fadTip[1].slice(1)} (${fadTip[2]}).` : ''}`, `➡️ TIL ${eqById[sgWhere(r)].name.toUpperCase()}`] :
+      sgWhere(r) !== 'fadlager' ? [`Batchen er på vej: mæskekar → gærkar → råbrændingskedel → finbrændingskedel. Næste stop: ${eqById[sgWhere(r)].name.toLowerCase()}. Når new make er klar, fylder du den på fad.${fadTip ? ` Til dette ønske: ${fadTip[1].charAt(0).toLowerCase() + fadTip[1].slice(1)} (${fadTip[2]}).` : ''}`, `➡️ TIL ${eqById[sgWhere(r)].name.toUpperCase()}`] :
       [`Fyld din new make på fad.${fadTip ? ` Til dette ønske: ${fadTip[1].charAt(0).toLowerCase() + fadTip[1].slice(1)} (${fadTip[2]}).` : ''} Kunden venter, mens fadet modner.`, '🛢️ TIL FADREOLEN'],
       r.fOk && !G().casks.some(c => c.id > r.n0) ? ['Fadet er tappet. Flaskerne er på vej til lageret …', null] :
       [`Whisky skal mindst 3 år på fad. Når fadet er klar, tapper du det: tapningen viser match mod kundens stiplede mål. Tryk VALG … for at se match, før du tapper. Afvises den, kan fadet ofte ligge længere.`, '🍾 TIL FADREOLEN'],
@@ -8434,7 +8532,7 @@
       ${r ? sgTrailHTML(r, 6) : ''}
       ${wheelL(bp, { target: d.mal })}
       <div class="sg-say"><span class="kb-m">${mascot(m0 >= 85 ? 'wow' : 'happy')}</span><small><b>Kobbi: match ${m0} %${f > 1.005 ? ` · bonus +${Math.round((f - 1) * 100)} %` : ''}</b>${sgSay(d, bp)}</small></div>
-      <p class="muted small">${use.map(u => `${u.n} × ${lotName(u.l)} (match ${profJudge(d, u.l).pct} %)`).join(' · ')}</p>
+      <p class="muted small">${use.map(u => `${u.n} × ${lotName(u.l)} (${pjMatch(profJudge(d, u.l))})`).join(' · ')}</p>
       <button class="btn green wide" id="sgGo">📬 LEVÉR TIL KUNDEN</button><button class="btn ghost wide" data-act="close">VENT</button>`, { cls: 'station' });
     $('[data-act="close"]', m).onclick = closeModal;
     $('#sgGo', m).onclick = () => { if (!once()) return; closeModal(); deliver.sgOk = true; try { deliver(oid); } finally { deliver.sgOk = false; } };
@@ -8454,7 +8552,7 @@
       ${mine ? sgTrailHTML(r, i) : ''}
       <div class="sg-say"><span class="kb-m">${mascot('happy')}</span><small><b>Kobbi: kunden ønsker ${sgWish(d)}.</b>På smagshjulet betyder det ${ax.map(x => `<span class="sg-chip">${SG_AXI[x.a]} ${SG_AXN[x.a]} ${x.up ? 'op' : 'ned'} til ${num(x.v, 1)}</span>`).join(' ')}. Den stiplede blå figur er kundens mål. ${lot ? 'Den fyldte er dit bedste parti.' : 'Den fyldte er en almindelig whisky (3 år på ex-bourbon).'}</small></div>
       ${wheelL(base, { target: d.mal })}
-      ${lot ? `<p class="small"><b>${lotName(lot)}</b> · match <b>${pj.pct} %</b>${pj.ok ? (pj.m > 0.75 ? ` · bonus op til +${Math.round((pj.f - 1) * 100)} %` : ' · normalpris') : ''}</p>${pj.ok ? '' : `<p class="warn small">${pj.why}</p>`}<p class="small">🗣️ ${sgSay(d, lot.prof)}</p>` : ''}
+      ${lot ? `<p class="small"><b>${lotName(lot)}</b> · ${pjMatch(pj, 1)}${pj.ok ? (pj.pct == null ? ' · normalpris' : pj.m > 0.75 ? ` · bonus op til +${Math.round((pj.f - 1) * 100)} %` : ' · normalpris') : ''}</p>${pj.ok ? '' : `<p class="warn small">${pj.why}</p>`}<p class="small">🗣️ ${sgSay(d, lot.prof)}</p>` : ''}
       ${sgHowHTML(d, base)}
       ${(() => { const lp = sgLabP(d); return mine && i > 0 && i <= 2 ? '' : lp ? `<button class="btn small blue" data-sglab="${lp.a}:${lp.p}">🔬 Prøv det i laboratoriet: ${Lab.VARS[lp.p].navn.toLowerCase().replace(/,.*$| \(.*\)$/, '')} → ${SG_AXN[lp.a]}</button>` : `<p class="muted small">🔬 Laboratoriet måler frugt, korn og mundfølelse. Dette ønske afgøres mest af fad og malt.</p>`; })()}
       ${mine && i > 0 && t[1] ? `<button class="btn green wide coach-hl" data-sgnext="${oid}">${t[1]}</button>` : ''}
@@ -8543,6 +8641,7 @@
       if (rep > 0) rep = Math.max(0, Math.min(rep, 70 - g.rep));   // over 70 kommer omdømmet kun fra gode produkter, leveringer og medaljer   // et højt omdømme skal fortjenes med gode produkter, ikke kun reklamer
       (g.campAt = g.campAt || {})[cid] = now();
       g.kend = clamp(g.kend + kend, 0, 100); g.rep = clamp(g.rep + rep, 0, 100); S().coins -= fine; g.stats.campaigns++;
+      if (window.Scene3D && window.Scene3D.truck) window.Scene3D.truck('kampagne');   // F22-MARK3D: kampagnebilen kører ud (kun 3D)
       // Et event giver flere gæster i nogle minutter (halvt så længe, hvis annoncen var forkert)
       if (c.ev) { const mins = approve && !ad.ok ? c.mins / 2 : c.mins; g.event2 = { id: c.id, until: now() + mins * 60 * SEC, mult: c.mult }; g.stats.events++; text += ` 🎟️ ${num(c.mult, 1)}× så mange gæster de næste ${num(mins, 1)} min.`; }
       DA.addXP(good ? XP_KAMPAGNE : XP_KAMPAGNE_FEJL); sound(good ? 'ok' : 'bad');

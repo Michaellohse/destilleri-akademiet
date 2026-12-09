@@ -184,21 +184,21 @@
         <path d="M10 -72 L16 -108 L24 -108 L30 -72 Z" fill="#f1c27d" opacity=".85" stroke="#b08850" stroke-width="1.5"/>`
     },
     {
-      id: 'washstill', name: 'Wash still', icon: '🏺', cost: 100, req: 'l8', section: 'destil', x: 660, y: 580, h: 205,
+      id: 'washstill', name: 'Råbrændingskedel', icon: '🏺', cost: 100, req: 'l8', section: 'destil', x: 660, y: 580, h: 205,
       desc: 'Første destillation: wash (ca. 8 %) bliver til low wines på ca. 20-30 %. Kan også destillere rom-wash.',
       fact: 'Formen på kolben og halsen har stor betydning for spritens stil.',
       quiz: [
-        { q: 'Hvad kommer der ud af wash still?', options: ['Low wines på ca. 20-30 %', 'New make på ca. 70 %', 'Wash på ca. 8 %', 'Færdig whisky'], a: 0, why: 'Low wines destilleres en gang til i spirit still.' },
+        { q: 'Hvad kommer der ud af råbrændingskedlen?', options: ['Low wines på ca. 20-30 %', 'New make på ca. 70 %', 'Wash på ca. 8 %', 'Færdig whisky'], a: 0, why: 'Low wines destilleres en gang til i finbrændingskedlen.' },
         { q: 'Hvorfor er pot stills lavet af kobber?', options: ['Kobber binder svovlstoffer', 'Kobber giver spritten farve', 'Kobber er det billigste metal', 'Kobber giver vaniljesmag'], a: 0, why: 'Uden kobber lugter spritten af svovl.' }
       ],
       draw: () => potStill(38, 58, 60)
     },
     {
-      id: 'spiritstill', name: 'Spirit still', icon: '⚗️', cost: 100, req: 'l9', section: 'destil', x: 775, y: 580, h: 205,
+      id: 'spiritstill', name: 'Finbrændingskedel', icon: '⚗️', cost: 100, req: 'l9', section: 'destil', x: 775, y: 580, h: 205,
       desc: 'Anden destillation. Her laver du snittet, enten selv eller med et fast snit.',
-      fact: 'Spirit still er ofte mindre end wash still, fordi der kun er ca. en tredjedel så meget væske.',
+      fact: 'Finbrændingskedlen er ofte mindre end råbrændingskedlen, fordi der kun er ca. en tredjedel så meget væske.',
       quiz: [
-        { q: 'Hvad sker der i spirit still?', options: ['Anden destillation, hvor snittet laves', 'Første destillation af den gærede wash', 'Gæringen bliver færdig ved varme', 'Whiskyen fortyndes til flaskestyrke'], a: 0, why: 'Hearts herfra er new make.' },
+        { q: 'Hvad sker der i finbrændingskedlen?', options: ['Anden destillation, hvor snittet laves', 'Første destillation af den gærede wash', 'Gæringen bliver færdig ved varme', 'Whiskyen fortyndes til flaskestyrke'], a: 0, why: 'Hearts herfra er new make.' },
         { q: 'Hvad er hearts?', options: ['Den rene sprit, man beholder', 'Det første, der løber ud', 'Det olierede til sidst', 'Vandet, der er tilbage i kolben'], a: 0, why: 'Heads og tails destilleres igen.' }
       ],
       draw: () => potStill(44, 44, 52)
@@ -265,7 +265,7 @@
     },
     {
       id: 'dundergrube', name: 'Dundergrube', icon: '🕳️', cost: 80, req: 'l15', section: 'romhal', x: 1050, y: 580, h: 60,
-      desc: 'Gemmer dunder: den sure rest i kedlen, når du destillerer rom-wash i wash still. Lidt dunder i en lang gæring giver flere estere og en mere funky rom.',
+      desc: 'Gemmer dunder: den sure rest i kedlen, når du destillerer rom-wash i råbrændingskedlen. Lidt dunder i en lang gæring giver flere estere og en mere funky rom.',
       fact: 'På Jamaica gemmer nogle destillerier dunder og andre rester i gruber i årevis. Det er en del af hemmeligheden bag de tunge, frugtige romtyper.',
       quiz: [
         { q: 'Hvad er dunder?', options: ['Resten fra en tidligere destillation', 'En særlig gærstamme fra Jamaica', 'Brændt sukker, der giver farve', 'Skummet fra toppen af gærkarret'], a: 0, why: 'Dunder er den sure rest fra kedlen. Den kommes i næste gæring og giver flere estere.' }
@@ -452,17 +452,17 @@
     maeskekar: ['Knust malt blandes med varmt vand. Ved ca. 62-68 °C laver enzymerne stivelsen om til sukker, så du får en sød væske: urt.', 'Næste: 🌿 urtkedlen koger øl-urten med humle. Whisky-urt går direkte til 🫧 gærkarret.'],
     roegeri: ['Røgeriet koldrøger malt med bøg. Du vælger røgtid, fugtig eller tør malt og temperatur. Den røgede malt vælges i mæskekarret.', 'Næste: 🥣 mæskekarret.'],
     urtkedel: ['Øl-urten koges i ca. 60 minutter med humle. Kogningen dræber bakterier. Humle ved kogestart koger hele timen og giver bitterhed. Humle de sidste minutter giver aroma. Whisky-urt koges ikke og får ingen humle.', 'Næste: 🫧 gærkarret, hvor gæren laver alkohol.'],
-    gaerkar: ['Gæren spiser sukkeret og laver alkohol og CO₂. Gærtype og temperatur bestemmer smagen. Øl ender på ca. 5 % alkohol og whisky-wash på ca. 8 %.', 'Næste: 🍾 aftapning (øl) eller 🏺 wash still (whisky).'],
+    gaerkar: ['Gæren spiser sukkeret og laver alkohol og CO₂. Gærtype og temperatur bestemmer smagen. Øl ender på ca. 5 % alkohol og whisky-wash på ca. 8 %.', 'Næste: 🍾 aftapning (øl) eller 🏺 råbrændingskedlen (whisky).'],
     aftapning: ['Her kommer produktet på flaske med et lot-nummer, så hver batch kan spores. Øl får lidt sukker med i flasken, så gæren laver naturlig kulsyre.', 'Næste: 📦 kasserne skal på flaskereolen. Derefter kan du sælge dem under Salg.'],
     lagerreol: ['Færdige flasker står her, indtil de sælges. Hver reol har plads til 48 flasker. Er lageret fuldt, må aftapningen vente, til du sælger eller bygger en reol mere.', 'Sælg flaskerne under Salg.'],
     lab: ['Lav små forsøg: ændr én ting, se hvad det gør ved smagen, og gem det bedste. Laboratoriet fanger også fejl, så alle flasker får +5 % kvalitet. Hydrometeret måler væskens massefylde (sukker og alkohol), og alkoholmålingen bruges også til at beregne afgiften.', ''],
     hybrid: ['Hybridanlægget destillerer washen én gang (ca. 88 %). Plader, spiral og dephlegmator gør spritten lettere. Hele grøden kræver en omrører.', 'Næste: 🛢️ fad.'],
-    washstill: ['Første destillation: washen (ca. 8 %) varmes op. Alkoholen fordamper før vandet og bliver til low wines på ca. 20-30 %. Kobberet binder svovlstoffer, så spritten ikke lugter af svovl.', 'Næste: ⚗️ spirit still.'],
+    washstill: ['Første destillation: washen (ca. 8 %) varmes op. Alkoholen fordamper før vandet og bliver til low wines på ca. 20-30 %. Kobberet binder svovlstoffer, så spritten ikke lugter af svovl.', 'Næste: ⚗️ finbrændingskedlen.'],
     spiritstill: ['Anden destillation: low wines bliver til new make (ca. 70 %). Her laver du snittet: du beholder hearts, den rene sprit, og destillerer heads og tails igen. Den kan også lave gin.', 'Næste: 🛢️ fad (whisky) eller 🍾 aftapning (gin og rom).'],
     safe: ['Kondensatoren køler dampen, så den bliver til væske igen. I spirit safen kan du se og styre spritten under snittet uden at røre den. Uden den kan ingen af dine anlæg destillere.', ''],
     melassetank: ['Melasse er et biprodukt fra sukkerproduktion: en sød, sort sirup. Den har allerede sukker, så den skal ikke mæskes. Den fortyndes med vand og gæres til rom. Tanken kan stå i romhallen eller udenfor som på store romdestillerier. I kulde bliver melassen tyk, så en tank udenfor skal være isoleret og varmes lidt op.', 'Næste: 🪵 romgærkarret.'],
-    romkar: ['Her gæres melassen til rom-wash. Kort gæring giver en let og ren rom. Lang gæring giver flere estere og en tung rom (funky). I spillet gæres rom kun her. I virkeligheden holder man romgæringen adskilt fra andre gæringer eller rengør karrene grundigt, så syre og bakterier ikke smitter.', 'Næste: 🏺 wash still (pot still) eller 🗼 kolonnen.'],
-    dundergrube: ['Når du destillerer rom-wash i wash still, bliver den sure rest i kedlen (dunder) gemt her. Kom lidt dunder i en lang gæring, så får rommen flere estere og bliver mere funky.', 'Næste: 🪵 romgærkarret med lang gæring.'],
+    romkar: ['Her gæres melassen til rom-wash. Kort gæring giver en let og ren rom. Lang gæring giver flere estere og en tung rom (funky). I spillet gæres rom kun her. I virkeligheden holder man romgæringen adskilt fra andre gæringer eller rengør karrene grundigt, så syre og bakterier ikke smitter.', 'Næste: 🏺 råbrændingskedlen (pot still) eller 🗼 kolonnen.'],
+    dundergrube: ['Når du destillerer rom-wash i råbrændingskedlen, bliver den sure rest i kedlen (dunder) gemt her. Kom lidt dunder i en lang gæring, så får rommen flere estere og bliver mere funky.', 'Næste: 🪵 romgærkarret med lang gæring.'],
     kolonne: ['Kolonnen destillerer uafbrudt og giver en let, ren og stærk rom. En pot still kører derimod én portion ad gangen.', 'Næste: 🍾 aftapning eller 🛢️ fad.'],
     fadlager: ['Fadene ligger her i årevis. Træet giver farve og smag, og whisky skal ligge mindst 3 år på fad. Noget sprit fordamper gennem træet: englenes andel, ca. 2 % om året.', 'Klar whisky og rom tappes i 🍾 aftapningen.'],
     fadvaerksted: ['Her køber du rå fade og behandler dem: ristning, brænding og sæsonering. Behandlede fade ligger klar til dig i værkstedet, og dem, du tapper, kommer tilbage som tomme fade.', 'Næste: 🛢️ fyld dit eget fad i fadreolen.'],
@@ -477,7 +477,7 @@
   window.EQUIPMENT.forEach(e => { if (ROLE[e.id]) { e.role = ROLE[e.id][0]; e.next = ROLE[e.id][1]; } });
 
 
-  // Indretning og pynt: ingen proces, men "stemning", der trækker flere gæster til smagerummet.
+  // Indretning og pynt: ingen proces, men "stemning", der trækker flere gæster til smagehuset.
   const deco = (id, name, icon, cost, req, mood, desc, fact) => ({ id, name, icon, cost, req, decor: true, mood, h: 60, desc, fact, quiz: [],
     draw: () => `<text x="0" y="-10" text-anchor="middle" font-size="44">${icon}</text>` });
   window.EQUIPMENT.push(
@@ -504,8 +504,8 @@
     deco('d_baenk', 'Ølbænkesæt', '🪑', 40, 'l3', 4, 'Bord og bænke til gæsterne udenfor. Stemning +4.', 'En god butik med smagehus er en del af brandet: gæster, der har været der, fortæller om det.'),
     deco('d_lys', 'Lyskæde', '💡', 30, 'l3', 3, 'Lyskæde på stolper. Hyggeligt om aftenen. Stemning +3.', 'Events som smagninger og koncerter er en af de bedste måder at skabe kendskab lokalt.'),
     deco('d_neon', 'Neonskilt', '🔆', 60, 'l3', 5, 'Brandets logo i neon på væggen. Stemning +5.', 'Et genkendeligt logo og en fast farvepalet gør brandet let at huske.'),
-    deco('d_sofa', 'Chesterfield-sofa', '🛋️', 90, 'l3', 7, 'Læder og knapper: gentleman-stil i smagerummet. Stemning +7.', 'Oplevelsen i smagerummet påvirker, hvor meget gæsterne køber med hjem.'),
-    deco('d_bar', 'Smagedisk', '🍸', 120, 'l3', 8, 'En lille disk til smagninger i smagerummet (ikke den rigtige bar). Stemning +8.', 'Bartendere er vigtige ambassadører for nye spiritusmærker.'),
+    deco('d_sofa', 'Chesterfield-sofa', '🛋️', 90, 'l3', 7, 'Læder og knapper: gentleman-stil i smagehuset. Stemning +7.', 'Oplevelsen i smagehuset påvirker, hvor meget gæsterne køber med hjem.'),
+    deco('d_bar', 'Smagedisk', '🍸', 120, 'l3', 8, 'En lille disk til smagninger i smagehuset (ikke den rigtige bar). Stemning +8.', 'Bartendere er vigtige ambassadører for nye spiritusmærker.'),
     // 2.2 BAR: baren (bardisken følger med huset). 2.2 N10b: barstole og bagbar følger barens niveau og står ikke i Byg-menuen (barAuto)
     Object.assign(deco('bardisk', 'Skænkedisk', '🍸', 0, 'm3', 4, 'Hjertet i baren: her skænker bartenderen glas til barpris. Følger med huset. Stemning +4.', 'Et almindeligt barmål for spiritus er 2 cl (enkel) eller 4 cl (dobbelt). En 70 cl-flaske giver 35 × 2 cl eller ca. 17 × 4 cl.'), { barDisk: true, barAuto: true }),   // ØK: balanceres i fase 8
     Object.assign(deco('d_barstol', 'Barstol', '🪑', 30, 'm3', 1, 'En høj stol ved skænkedisken: én gæst kan sidde og få et glas. Kun i baren. Stemning +1.', 'I baren serveres der ikke alkohol for gæster under 18 år, og ikke for synligt berusede gæster.'), { barStol: true, barAuto: true }),   // ØK: balanceres i fase 8

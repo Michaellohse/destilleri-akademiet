@@ -2366,3 +2366,90 @@ html:has(.view-build.full3d), html:has(.view-build.full3d) body { overflow: hidd
 .pj-miss { color: #b5651d; font-weight: 700; }
 .spc-match.miss .spc-m-top b { color: #b5651d; }
 .spc-match.miss .spc-bar i { background: #e8a33d; }
+/* F22-RET: ansattekortet uden dropdowns: ikonknapper til arbejdssted og opgavekort */
+.sc-pick { margin: 8px 0; }
+.sc-pick > small { display: block; color: var(--muted); font-weight: 800; margin-bottom: 4px; }
+.sc-pick > small b { color: var(--ink); }
+.sc-work { display: flex; flex-wrap: wrap; gap: 6px; }
+.sc-wbtn { position: relative; width: 48px; height: 48px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 22px; line-height: 1; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 0 var(--line); padding: 0; }
+.sc-wbtn.on { border-color: var(--blue); background: #ddf4ff; box-shadow: 0 2px 0 var(--blue-d); }
+.sc-wbtn:disabled { opacity: .45; filter: grayscale(1); }
+.sc-wbtn em { position: absolute; bottom: -1px; left: 0; right: 0; font-size: 9px; font-style: normal; font-weight: 900; color: var(--muted); }
+.sc-tasks { display: grid; grid-template-columns: repeat(auto-fill, minmax(138px, 1fr)); gap: 6px; }
+.sc-tbtn { min-height: 48px; display: flex; align-items: center; gap: 6px; text-align: left; padding: 6px 8px; border-radius: 12px; border: 2px solid var(--line); background: #fff; box-shadow: 0 2px 0 var(--line); font-size: 13px; font-weight: 800; color: var(--ink); line-height: 1.2; }
+.sc-tbtn .sc-ti { font-size: 20px; flex: none; }
+.sc-tbtn .sc-tt { min-width: 0; }
+.sc-tbtn .sc-tt small { display: block; font-size: 11px; font-weight: 700; color: var(--muted); margin-top: 2px; }
+.sc-tbtn.on { border-color: var(--blue); background: #ddf4ff; box-shadow: 0 2px 0 var(--blue-d); }
+.sc-tbtn.off:not(.on) { background: var(--soft); color: var(--muted); }
+.sc-tbtn.off .sc-ti { filter: grayscale(1); opacity: .6; }
+.sc-tbtn.on.off { border-color: #e8a33d; box-shadow: 0 2px 0 #b5651d; }
+.sc-status[hidden] { display: none; }
+/* F22-RET (C fund 5): placeringsknapperne har faste pladser: BEDSTE FELT · PLACÉR · ANNULLER · DREJ */
+.pb-btns .pb-ph { visibility: hidden; pointer-events: none; }
+@media (max-width: 700px) { .place-banner .pb-btns { grid-template-columns: repeat(4, 1fr); } .place-banner .pb-btns .btn { padding: 10px 2px; font-size: 12px; } }
+/* F22-RET (A nr. 8): fx fra verden (+flasker, stjerner, salg) og konfetti tegnes bag et åbent panel (dæmpet af baggrunden), ikke oven på det.
+   Fejringsvinduerne (stjernemål, kapitel klaret, finale) har stadig konfettien foran. */
+body:has(.modal-bg:not(.bm-away)) .float.stock, body:has(.modal-bg:not(.bm-away)) .float.sale, body:has(.modal-bg:not(.bm-away)) .float.k2-angel { z-index: 55; }
+body:has(.modal-bg:not(.bm-away)):not(:has(.star-modal, .star-done, .ch-done, .finale)) .confetti { z-index: 55; }
+/* F22-RET (C fund 11): Skilt-valget: kun det valgte skilt har blå ramme. Emaljens kant i vælgeren er dæmpet, så den ikke ligner et valg */
+.skb.sk-emalje { box-shadow: inset 0 0 0 2px rgba(255,255,255,.3); }
+.skb.sel, .skb.sk-emalje.sel { border-color: #1cb0f6; box-shadow: 0 0 0 3px #bfe9ff; }
+
+/* 2.2 F22-MOBIL (A-audit nr. 15): kompakte lagerkort i Salg. Navn, antal og kvalitet på én linje, tre knapper samlet, detaljer i en fold */
+.lot.lot-c { display: block; padding: 8px 10px; }
+.lot-c .lot-top { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.lot-c .lot-icon { font-size: 22px; flex: none; }
+.lot-c .lot-nm { flex: 1 1 auto; min-width: 0; font-size: 14px; line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lot-c .lot-q { flex: none; font-size: 12px; letter-spacing: -1px; color: #e0a800; }
+.lot-c .lot-qty { flex: none; font-size: 15px; }
+.lot-c .lot-btns { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 6px; margin-top: 6px; max-width: none; }
+.lot-c .lot-btns .btn { min-height: 44px; padding: 4px 4px; font-size: 12px; line-height: 1.1; display: flex; flex-direction: column; align-items: center; justify-content: center; white-space: normal; }
+.lot-c .lot-btns .btn small { font-size: 10.5px; font-weight: 800; text-transform: none; opacity: .85; }
+.lot-c .lot-more > summary { min-height: 44px; cursor: pointer; list-style: none; }
+.lot-c .lot-more > summary::-webkit-details-marker { display: none; }
+.lot-c .lot-fold::before { content: '▸'; color: #8a98a8; font-size: 13px; }
+.lot-c .lot-more[open] .lot-fold::before { content: '▾'; }
+.lot-c .lot-more-in { display: flex; gap: 8px; align-items: flex-start; padding: 2px 0 4px; }
+.lot-c .lot-more-in .lot-body { flex: 1 1 auto; display: flex; flex-direction: column; gap: 3px; }
+
+/* 2.2 F22-MOBIL (A-audit nr. 14): fordelingsbar med to håndtag i Fordel-arket */
+.alloc22 .abar { position: relative; height: 56px; margin: 14px 14px 8px; touch-action: none; cursor: pointer; }
+.alloc22 .abar-track { position: absolute; left: 0; right: 0; top: 12px; height: 32px; display: flex; border-radius: 10px; overflow: hidden; border: 2px solid var(--line); background: #eee; }
+.alloc22 .abar-track i { display: block; height: 100%; transition: width .08s; }
+.alloc22 .ab-web { background: #1cb0f6; } .alloc22 .ab-shop { background: #ff9600; } .alloc22 .ab-rest { background: #d9d2c5; }
+.alloc22 .ab-h { position: absolute; top: 4px; width: 30px; height: 48px; margin-left: -15px; border-radius: 10px; border: 3px solid #1a7fb0; background: #fff; box-shadow: 0 2px 6px rgba(0,0,0,.25); padding: 0; touch-action: none; }
+.alloc22 .ab-h.shop { border-color: #c06f00; }
+.alloc22 .ab-h::after { content: ''; position: absolute; left: 50%; top: 12px; bottom: 12px; width: 4px; margin-left: -2px; border-left: 2px solid #bbb; border-right: 2px solid #bbb; }
+.alloc22 .ab-h:focus-visible { outline: 3px solid #58cc02; }
+.alloc22 .ab-legend { display: grid; gap: 4px; margin: 4px 0 8px; }
+.alloc22 .ab-row { display: grid; grid-template-columns: minmax(0, 1fr) 44px 64px 44px; align-items: center; gap: 6px; font-weight: 800; font-size: 14px; }
+.alloc22 .ab-row.rest { grid-template-columns: minmax(0, 1fr) 64px; padding-right: 50px; }
+.alloc22 .ab-row span small { display: block; font-size: 11px; font-weight: 700; }
+.alloc22 .ab-row.web > span { border-left: 6px solid #1cb0f6; padding-left: 6px; } .alloc22 .ab-row.shop > span { border-left: 6px solid #ff9600; padding-left: 6px; } .alloc22 .ab-row.rest > span { border-left: 6px solid #d9d2c5; padding-left: 6px; }
+.alloc22 .ab-n { text-align: center; font-size: 16px; }
+.alloc22 .ab-pm { height: 44px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-weight: 900; color: #555; }
+.alloc22 .ab-quick { flex-wrap: wrap; margin: 6px 0 8px; }
+.alloc22 .ab-quick button { flex: 1 1 40%; min-height: 44px; padding: 6px 4px; font-size: 13px; }
+
+/* 2.2 F22-MOBIL (A-audit nr. 7): de klæbende salgsfaner dækkede indhold (fx målknapperne under Marketing) på telefonen.
+   På smalle skærme ruller fanerne nu med siden, så intet skjules */
+@media (max-width: 700px) { .sales-nav { position: static; } }
+/* 2.2 F22-MOBIL (A-09): kortere marketing-top */
+.mkt-lead { margin: -4px 0 8px; }
+.strat-card { padding: 8px 12px; }
+.strat-more > summary { min-height: 44px; display: flex; align-items: center; font-size: 12.5px; font-weight: 800; color: #1d6fa5; cursor: pointer; }
+.strat-more small { display: block; margin-top: 2px; }
+.mkt-goal .chip { min-height: 44px; min-width: 52px; text-align: center; }
+/* 2.2 F22-MOBIL (A-audit nr. 13): trykflader på mindst 44 px på touch og smalle skærme */
+@media (pointer: coarse), (max-width: 700px) {
+  .btn.small { min-height: 44px; }
+  .pn-more { display: flex; align-items: center; width: 100%; min-height: 44px; }
+  .vid-lab { min-height: 44px; }
+}
+.toggle { min-height: 44px; cursor: pointer; }
+.toggle input { -webkit-appearance: none; appearance: none; flex: none; width: 50px; height: 30px; border-radius: 999px; background: #d6d6d6; position: relative; cursor: pointer; transition: background .2s; margin: 0; }
+.toggle input::after { content: ''; position: absolute; top: 3px; left: 3px; width: 24px; height: 24px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: transform .2s; }
+.toggle input:checked { background: var(--green, #58cc02); }
+.toggle input:checked::after { transform: translateX(20px); }
+.toggle input:focus-visible { outline: 3px solid #84d8ff; outline-offset: 2px; }

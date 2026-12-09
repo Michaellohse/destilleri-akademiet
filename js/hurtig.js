@@ -43,7 +43,7 @@ var Hurtig = (function () {
     if (t === 'fadlager') {
       const used = h.usedSlots(), cap = h.caskCap(), rd = g.casks.filter(h.atTarget);
       s.rd = rd; s.p = cap ? used / cap : 0; s.big = `${used}/${cap}`; s.small = 'pladser';
-      if (rd.length) { s.cls = 'done'; s.small = `🔔 ${rd.length} klar`; s.line = `${rd.length} fad har nået målet og kan tappes`; }
+      if (rd.length) { s.cls = 'done'; s.small = `🔔 ${rd.length} klar`; s.line = `${rd.length} ${rd.length === 1 ? 'fad' : 'fade'} har nået målet og kan tappes`; }   // 2.2 F22-MOBIL: ental/flertal
       else if (used) { s.cls = 'busy'; const nx = g.casks.slice().sort((a, b) => ((a.target || 3) - h.ageYears(a)) - ((b.target || 3) - h.ageYears(b)))[0]; s.line = nx ? `Lagrer · næste fad: ${h.fmtAge(h.ageYears(nx))} af ${nx.target || 3} år` : 'Lagrer'; }
       else s.line = 'Tomt lager';
       if (h.stationReady(t) && !rd.length) { s.cls = 'ready'; s.line = 'Klar til at fylde et fad'; }
@@ -132,7 +132,8 @@ var Hurtig = (function () {
   function buyHere(k, n) {
     const h = H(); if (!h.buyRaw || !k || !n) return;
     if (!h.buyRaw(k, n)) { DA.toast(`Du har ikke råd til ${n} × ${((h.INV_NAME || {})[k] || k).toLowerCase()}`); return; }
-    DA.toast(`${((h.INV_NAME || {})[k] || k)}: +${n} · du har nu ${G().inv[k]}`);
+    const u = UNIT[k] || ['stk.', 'stk.'], hv = G().inv[k] || 0;   // 2.2 F22-MOBIL: enhed på tallene
+    DA.toast(`${((h.INV_NAME || {})[k] || k)}: +${n} ${n === 1 ? u[0] : u[1]} · du har nu ${hv.toLocaleString('da-DK')} ${hv === 1 ? u[0] : u[1]}`);
     if (sheet) render(true);
   }
   // 2.2 N10a (N8): åbn produktionsplanen (eller destillationsplanen); overblikket kommer igen, når planvinduet lukkes
@@ -290,44 +291,82 @@ var Hurtig = (function () {
     return RAWS.filter(k => h.owns(h.RAW_AT[k]) && (k !== 'tmalt' || (DA.isDone('l11') && h.owns('washstill')) || (g.inv.tmalt || 0) > 0));
   }
   const rawSig = () => { const g = G(); return rawList().map(k => k + (g.inv[k] || 0)).join(',') + '|' + coins(); };
+  // 2.2 F22-MOBIL: råvarerne er foldet sammen til én linje (beholdning), og købeknapperne har enhed og mønt
+  const fmtN = n => Math.floor(n || 0).toLocaleString('da-DK');
+  let rawOpen = false;
   function rawHTML() {
     const ks = rawList(), g = G(); if (!ks.length) return '';
-    const row = k => { const nm = (H().INV_NAME || {})[k] || k, p = priceOf(k);
-      return `<div class="hs-raw-r"><span class="hs-raw-n">${nm} <b>${g.inv[k] || 0}</b></span><span class="hs-raw-b">${[1, 5, 10].map(n => `<button class="btn small hs-rb" data-rawk="${k}" data-rawn="${n}" ${coins() >= p * n ? '' : 'disabled'} aria-label="Køb ${n} ${esc(nm)} for ${p * n} mønter">+${n} · ${p * n}</button>`).join('')}</span></div>`; };
-    return `<section class="hs-line-grp hs-raw" data-rawsig="${rawSig()}"><h4 class="hs-gh"><span>🧺</span>Råvarer <small class="hs-raw-c">du har ${coins()} <i class=coin-ic></i></small></h4><div class="hs-raw-l">${ks.map(row).join('')}</div><p class="hs-raw-h muted">Samme pris som i 🌾 kornsiloen. 1 sæk malt = 1 batch.</p></section>`;
+    const unit = (k, n) => { const u = UNIT[k] || ['stk.', 'stk.']; return n === 1 ? u[0] : u[1]; };
+    const row = k => { const nm = (H().INV_NAME || {})[k] || k, p = priceOf(k), hv = g.inv[k] || 0;
+      return `<div class="hs-raw-r"><span class="hs-raw-n">${nm} <b>${fmtN(hv)}</b> <small>${unit(k, hv)}</small></span><span class="hs-raw-b">${[1, 5, 10].map(n => `<button class="btn small hs-rb" data-rawk="${k}" data-rawn="${n}" ${coins() >= p * n ? '' : 'disabled'} aria-label="Køb ${n} ${unit(k, n)} ${esc(nm)} for ${p * n} mønter">+${n} ${unit(k, n)}<small>${fmtN(p * n)} <i class=coin-ic></i></small></button>`).join('')}</span></div>`; };
+    const sum = ks.map(k => { const nm = (H().INV_NAME || {})[k] || k, hv = g.inv[k] || 0; return `<span class="${hv < 3 ? 'low' : ''}" title="${esc(nm)}">${nm.split(' ')[0]} ${fmtN(hv)}</span>`; }).join('');
+    return `<details class="hs-raw" data-rawsig="${rawSig()}" ${rawOpen ? 'open' : ''}><summary><b>🧺 Råvarer</b><span class="hs-raw-sum">${sum}</span><span class="hs-raw-more" aria-hidden="true">KØB ▾</span></summary><div class="hs-raw-l">${ks.map(row).join('')}</div><p class="hs-raw-h muted">Du har ${fmtN(coins())} <i class=coin-ic></i>. Samme pris som i 🌾 kornsiloen. 1 sæk malt = 1 batch.</p></details>`;
   }
-  function wireRaw(root) { $$('[data-rawk]', root).forEach(b => b.onclick = e => { e.stopPropagation(); buyHere(b.dataset.rawk, +b.dataset.rawn); }); }
+  function wireRaw(root) {
+    $$('[data-rawk]', root).forEach(b => b.onclick = e => { e.stopPropagation(); buyHere(b.dataset.rawk, +b.dataset.rawn); });
+    const d = $('.hs-raw', root); if (d) d.ontoggle = () => { rawOpen = d.open; };
+  }
   // 2.2 N10a (N8, N9): produktionsplanen kan ses og startes herfra, og et banner siger, når planen styrer maskinerne
+  // 2.2 F22-MOBIL: planen vises som en lille knap (chip) i linjens række i stedet for en hel boks
   function planRowHTML(kind) {
     const pi = planInfo(); if (!pi) return '';
-    if (kind === 'plan') {
-      if (!pi.line) return '';
-      const P = pi.P;
-      const tx = !P ? 'Produktionsplan: ingen' : P.queued ? `Plan i kø: ${esc(P.name)} · ${P.total} batches` : P.left ? `Plan kører: ${esc(P.name)} ${P.done}/${P.total}` : `Planen gør de sidste ${esc(P.name)}-batches færdige`;
-      return `<div class="hs-plan${P ? ' on' : ''}"><span class="hs-plan-ic" aria-hidden="true">📋</span><div class="hs-plan-tx"><b>${tx}</b>${P && P.wait ? `<small class="warn">⏸ ${esc(P.wait)}</small>` : !P ? '<small>Bryghuset kan brygge helt selv efter en plan.</small>' : ''}</div><button class="btn small ${P ? 'blue' : 'green'}" data-hs-plan="plan">${P ? 'SE PLAN' : 'NY PLAN'}</button></div>`;
-    }
-    if (!pi.dline) return '';
-    const D = pi.D;
-    const tx = !D ? 'Destillationsplan: ingen' : D.left ? `Plan kører: ${esc(D.name)} ${D.done}/${D.total}` : `Planen gør de sidste batches færdige`;
-    return `<div class="hs-plan${D ? ' on' : ''}"><span class="hs-plan-ic" aria-hidden="true">📋</span><div class="hs-plan-tx"><b>${tx}</b>${D && D.wait ? `<small class="warn">⏸ ${esc(D.wait)}</small>` : !D ? '<small>Whisky, rom og gin kan køre helt selv efter en plan.</small>' : ''}</div><button class="btn small ${D ? 'blue' : 'green'}" data-hs-plan="dplan">${D ? 'SE PLAN' : 'NY PLAN'}</button></div>`;
+    if (kind === 'plan' ? !pi.line : !pi.dline) return '';
+    const P = kind === 'plan' ? pi.P : pi.D, lbl = kind === 'plan' ? 'Produktionsplan' : 'Destillationsplan';
+    const sub = !P ? 'Ingen · tryk for ny plan' : P.wait ? '⏸ ' + esc(P.wait) : P.queued ? `I kø: ${esc(P.name)} · ${P.total} batches` : P.left ? `Kører: ${esc(P.name)} ${P.done}/${P.total}` : 'Gør de sidste batches færdige';
+    return `<button type="button" class="hs-chip plan${P ? ' on' : ''}" data-hs-plan="${kind}" aria-label="${lbl}: ${P ? 'se planen' : 'lav en ny plan'}"><span class="hs-chip-ic" aria-hidden="true">📋</span><span class="hs-chip-tx"><b>${lbl}</b><small class="${P && P.wait ? 'warn' : ''}">${sub}</small></span></button>`;
   }
   function bannerHTML() {
     const pi = planInfo(); if (!pi || !pi.run) return '';
     return `<div class="hs-banner" role="status"><span aria-hidden="true">📋</span><div><b>Produktionsplanen styrer mæskekar, urtkedel og gærkar.</b><small>Du behøver ikke gøre noget. Maskiner med 📋 arbejder for planen.</small></div><button class="btn small blue" data-hs-plan="plan">SE PLAN</button></div>`;
   }
   const planSig = () => { const pi = planInfo(); if (!pi) return ''; const P = pi.P, D = pi.D; return [pi.line, pi.dline, pi.run, P ? [P.done, P.total, P.left, P.queued, P.wait].join(':') : '', D ? [D.done, D.total, D.left, D.wait].join(':') : ''].join('|'); };
+  // 2.2 F22-MOBIL (A-audit nr. 11): det, der venter på spilleren, står øverst som store kort. Resten (i gang og ledige)
+  // foldes til små knapper pr. maskintype, så ens maskiner fylder én linje ("Gærkar ×2 · ledige")
+  const isAct = (c, s) => s.cls === 'done' || !!s.buf || ((s.cls === 'ready' || !!s.buy) && !planned(c, s));
+  const actSig = () => machines().map(c => isAct(c, cheap(c)) ? c.key : '').join(',');
+  function chipInfo(cs) {
+    const ss = cs.map(c => cheap(c)), n = cs.length, nb = ss.filter(s => s.cls === 'busy').length, s0 = ss[0], c0 = cs[0];
+    const p = Math.max(0, ...ss.filter(s => s.cls === 'busy').map(s => clamp01(s.p)));
+    let sub;
+    if (c0.t === 'fadlager') sub = s0.line;
+    else if (cs.some((c, i) => ss[i].cls === 'ready' && planned(c, ss[i]))) sub = '📋 Planen styrer';
+    else if (n === 1) sub = s0.cls === 'busy' ? (s0.job && s0.job.pending ? '🚶 På vej' : `${s0.big} · ${s0.small}`) : /^Venter/.test(s0.line) ? s0.line : 'Ledig';
+    else sub = nb ? `${nb} i gang${n - nb ? ` · ${n - nb} ledig${n - nb === 1 ? '' : 'e'}` : ''}` : 'Alle ledige';
+    const k = cs.find((c, i) => ss[i].cls === 'busy') || c0;
+    return { cls: nb ? 'busy' : 'free', p, sub, uid: k.uid };
+  }
+  function chipHTML(cs) {
+    const h = H(), t = cs[0].t, ci = chipInfo(cs), nm = h.eqById[t].name + (cs.length > 1 ? ` ×${cs.length}` : (h.MULTI(t) && cs[0].name !== h.eqById[t].name ? cs[0].name.slice(h.eqById[t].name.length) : ''));
+    return `<button type="button" class="hs-chip ${ci.cls}" data-chip="${t}" data-keys="${cs.map(c => c.key).join(',')}" style="--p:${Math.round(ci.p * 100)}" aria-label="Åbn ${esc(nm)}"><span class="hs-chip-ic" aria-hidden="true">${h.eqById[t].icon}</span><span class="hs-chip-tx"><b>${esc(nm).replace(/(brændings|gærings)/i, "$1&shy;")}</b><small>${esc(ci.sub)}</small></span></button>`;
+  }
   function render(force) {
     if (!sheet) return; const body = $('.hs-body', sheet), h = H(), L = machines();
-    body.dataset.sig = listSig(); body.dataset.psig = planSig();
+    body.dataset.sig = listSig(); body.dataset.psig = planSig(); body.dataset.asig = actSig();
+    const act = L.filter(c => isAct(c, cheap(c))), rest = L.filter(c => !act.includes(c));
     let dDone = false;
     const top = l => { if (l.id === 'ol') return planRowHTML('plan'); if ((l.id === 'wh' || l.id === 'rom') && !dDone) { dDone = true; return planRowHTML('dplan'); } return ''; };
-    body.innerHTML = bannerHTML() + rawHTML() + (LINES.map(l => { const cs = L.filter(c => l.types.includes(c.t)); if (!cs.length) return ''; return `<section class="hs-line-grp" data-line="${l.id}"><h4 class="hs-gh"><span>${l.ic}</span>${l.name}</h4>${top(l)}<div class="hs-grid">${cs.map(cardHTML).join('')}</div></section>`; }).join('') || '<p class="muted">Ingen maskiner endnu.</p>');
+    const actHTML = act.length ? `<section class="hs-line-grp hs-act"><h4 class="hs-gh"><span>🔔</span>Venter på dig <small>${act.length}</small></h4><div class="hs-grid">${act.map(cardHTML).join('')}</div></section>`
+      : (L.length ? '<p class="hs-calm">✓ Ingen maskiner venter på dig lige nu.</p>' : '');
+    const lineHTML = l => {
+      const cs = rest.filter(c => l.types.includes(c.t)), pr = top(l);
+      const types = l.types.filter(t => cs.some(c => c.t === t));
+      const uk = l.id === 'ol' ? rest.find(c => c.t === 'urtkedel') : null, hop = uk ? hopHTML(uk, cheap(uk)) : '';
+      if (!types.length && !pr) return '';
+      return `<section class="hs-line-grp hs-rest" data-line="${l.id}"><h4 class="hs-gh"><span>${l.ic}</span>${l.name}</h4><div class="hs-chips">${pr}${types.map(t => chipHTML(cs.filter(c => c.t === t))).join('')}</div>${hop}</section>`;
+    };
+    body.innerHTML = bannerHTML() + actHTML + rawHTML() + (LINES.map(lineHTML).join('') || (L.length ? '' : '<p class="muted">Ingen maskiner endnu.</p>'));
     wireRaw(body);
     $$('[data-hs-plan]', body).forEach(b => b.onclick = e => { e.stopPropagation(); openPlanHere(b.dataset.hsPlan); });
+    $$('.hs-rest [data-hshop]', body).forEach(b => b.onclick = e => { e.stopPropagation(); setHop(b.dataset.hshop); render(true); });
+    $$('[data-chip]', body).forEach(b => b.onclick = e => {
+      e.stopPropagation(); if (b.dataset.busy) return; b.dataset.busy = 1; setTimeout(() => { delete b.dataset.busy; }, 700);
+      const cs = b.dataset.keys.split(',').map(k => machines().find(c => c.key === k)).filter(Boolean); if (!cs.length) return;
+      openSt(cs[0].t, chipInfo(cs).uid);
+    });
     body.insertAdjacentHTML('beforeend', toolsHTML());   // 2.2 LABFX B9: laboratoriet kan findes herfra
     const hl = $('[data-hs-lab]', body); if (hl) hl.onclick = () => { DA.closeModal(); if (window.Lab) Lab.open(); };
-    L.forEach(c => { const el = $(`.hs-card[data-key="${c.key}"]`, body); if (el) fillCard(el, c, cheap(c)); });
-    L.forEach(c => {
+    act.forEach(c => { const el = $(`.hs-card[data-key="${c.key}"]`, body); if (el) fillCard(el, c, cheap(c)); });
+    act.forEach(c => {
       if (thumbs[c.t] || !window.Scene3D || !Scene3D.thumb) return;
       Scene3D.thumb(c.t, c.o).then(u => { if (!u) return; thumbs[c.t] = u; if (!sheet) return; $$(`.hs-card[data-key^="${c.t}:"] .hs-pic`, sheet).forEach(p => { $('img', p).src = u; p.classList.add('has'); }); }).catch(() => { /* ikonet bliver stående */ });
     });
@@ -342,7 +381,9 @@ var Hurtig = (function () {
   function update() {
     if (!sheet || !document.body.contains(sheet)) { stop(); return; }
     const body = $('.hs-body', sheet);
-    if (body.dataset.sig !== listSig() || body.dataset.psig !== planSig()) return render();
+    if (body.dataset.sig !== listSig() || body.dataset.psig !== planSig() || body.dataset.asig !== actSig()) return render();
+    $$('[data-chip]', body).forEach(b => { const cs = b.dataset.keys.split(',').map(k => machines().find(c => c.key === k)).filter(Boolean); if (!cs.length) return; const ci = chipInfo(cs), sm = $('small', b);   // 2.2 F22-MOBIL
+      b.classList.toggle('busy', ci.cls === 'busy'); b.classList.toggle('free', ci.cls !== 'busy'); b.style.setProperty('--p', Math.round(ci.p * 100)); if (sm.textContent !== ci.sub) sm.textContent = ci.sub; });
     const rw = $('.hs-raw', body); if (rw && rw.dataset.rawsig !== rawSig()) { rw.outerHTML = rawHTML(); wireRaw(body); }
     let nDone = 0;
     machines().forEach(c => {
@@ -369,7 +410,7 @@ var Hurtig = (function () {
   function open() {
     if (!window.__hs || !unlocked()) return;
     const g = G(); g.flags = g.flags || {}; if (!g.flags.hsSeen) { g.flags.hsSeen = true; DA.save && DA.save(); }
-    const m = DA.modal(`<div class="hs-head"><div><h3>🎛️ Hurtigstyring</h3><p>Alle maskiner på ét sted. Første gang og ved nye valg åbner panelet, så du stadig lærer.</p></div><button class="btn small ghost" data-hs-close>LUK</button></div>
+    const m = DA.modal(`<div class="hs-head"><div><h3>🎛️ Hurtigstyring</h3><p>Det, der venter på dig, står øverst.</p></div><button class="btn small ghost" data-hs-close>LUK</button></div>
       <button class="btn hs-all gold" hidden>🧺 SAML ALT IND <em>0</em></button>
       <div class="hs-body"></div>`, { cls: 'station hs22', onClose: stop });
     sheet = m;
@@ -501,6 +542,48 @@ var Hurtig = (function () {
 .hs22 .hs-raw-c { margin-left: auto; font-size: 12px; text-transform: none; letter-spacing: 0; color: #7a5a3a; font-weight: 800; }
 .hs22 .hs-raw-h { margin: 6px 2px 0; font-size: 11.5px; }
 .hs-fab.plan::before { content: '📋'; position: absolute; top: -8px; left: -6px; width: 24px; height: 24px; border-radius: 50%; background: #e8f4ff; border: 2px solid #8cc4f0; font-size: 13px; line-height: 20px; text-align: center; }
+/* 2.2 F22-MOBIL: "Venter på dig" øverst, resten som små knapper pr. maskintype, råvarer foldet sammen, trykflader på mindst 44 px */
+.hs22 .hs-head { padding: 10px 12px 14px; align-items: center; }
+.hs22 .hs-head .btn { min-height: 44px; }
+.hs22 .hs-gh small { font-size: 12px; background: #f3a712; color: #fff; border-radius: 999px; padding: 0 8px; letter-spacing: 0; }
+.hs22 .hs-calm { margin: 4px 2px 10px; padding: 10px 12px; border-radius: 14px; background: #eef8e6; border: 1px solid #b9df9a; color: #2f6b1f; font-weight: 800; font-size: 13.5px; }
+.hs22 .hs-chips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+@media (min-width: 640px) { .hs22 .hs-chips { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.hs22 .hs-chip { position: relative; overflow: hidden; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 10px; border-radius: 14px; border: 1px solid #e6cfaa; background: #fffdf8; box-shadow: 0 2px 0 #e3cfae; text-align: left; font: inherit; color: #4a2a14; cursor: pointer; }
+.hs22 .hs-chip::after { content: ''; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--p, 0) * 1%); background: #58cc02; border-radius: 0 4px 0 0; }
+.hs22 .hs-chip.free::after { display: none; }
+.hs22 .hs-chip.busy { border-color: #b9df9a; }
+.hs22 .hs-chip.plan { border-style: dashed; border-color: #d8b88a; background: #fffaf2; }
+.hs22 .hs-chip.plan.on { border-style: solid; border-color: #8cc4f0; background: #eef7ff; }
+.hs22 .hs-chip:active { transform: translateY(1px); box-shadow: none; }
+.hs22 .hs-chip-ic { flex: none; font-size: 22px; }
+.hs22 .hs-chip-tx { min-width: 0; display: flex; flex-direction: column; line-height: 1.15; }
+.hs22 .hs-chip-tx b { font-size: 13px; overflow-wrap: anywhere; }
+.hs22 .hs-chip-tx small { font-size: 11px; font-weight: 700; color: #7a5a3a; overflow-wrap: anywhere; }
+.hs22 .hs-chip-tx small.warn { color: #b0400a; }
+.hs22 .hs-rest .hs-gh { margin: 12px 2px 6px; font-size: 12.5px; }
+.hs22 .hs-rest .hs-hop { margin-top: 8px; }
+.hs22 .hs-hop button { min-height: 44px; padding: 6px 12px; }
+.hs22 .hs-raw { margin: 10px 0 0; border-radius: 14px; background: #fffaf2; border: 1px solid #efdfc6; }
+.hs22 .hs-raw > summary { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; min-height: 48px; padding: 6px 12px; cursor: pointer; list-style: none; color: #4a2a14; }
+.hs22 .hs-raw > summary::-webkit-details-marker { display: none; }
+.hs22 .hs-raw-sum { display: flex; flex-wrap: wrap; gap: 2px 10px; font-weight: 800; font-size: 13px; color: #6b4a2a; flex: 1 1 auto; }
+.hs22 .hs-raw-sum .low { color: #c0400a; }
+.hs22 .hs-raw-more { font-size: 12px; font-weight: 900; color: #8a4a1f; }
+.hs22 .hs-raw[open] .hs-raw-more { visibility: hidden; }
+.hs22 .hs-raw .hs-raw-l { padding: 0 8px; }
+.hs22 .hs-raw .hs-raw-h { padding: 0 10px 8px; }
+.hs22 .hs-rb { min-height: 44px; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; font-size: 12px; }
+.hs22 .hs-rb small { font-size: 10.5px; font-weight: 800; text-transform: none; }
+.hs22 .hs-tools .hs-tool { padding: 6px 10px; }
+.hs22 .hs-tools .hs-tool .muted { display: none; }
+@media (max-width: 520px) {
+  .hs22 .hs-card { grid-template-columns: 46px minmax(0, 1fr) auto; padding: 8px; gap: 6px 8px; }
+  .hs22 .hs-pic { width: 46px; height: 46px; } .hs22 .hs-ic { font-size: 26px; }
+  .hs22 .hs-ring { width: 54px; height: 54px; } .hs22 .hs-ring .pn-ri { width: 42px; height: 42px; }
+  .hs22 .hs-mid h4 { font-size: 15px; }
+  .hs22 .hs-b { min-height: 44px; padding: 6px 8px; }
+}
 @media (prefers-reduced-motion: reduce) { .hs-fab.new, .hs22 .pn-ring.done, .hs22 .hs-card.hs-pop { animation: none; } }
 `;
     document.head.appendChild(st);

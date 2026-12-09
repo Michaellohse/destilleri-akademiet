@@ -15,7 +15,7 @@
   const SRS_INT = [0, 0, 3 * DAY, 7 * DAY, 16 * DAY, 35 * DAY, 60 * DAY]; // kasse 1-6 (kasse 1 = næste dag)   // ØK (påvirker frisk viden, XP og rutine)
   const SRS_NY_PR_SESSION = 5, SRS_SESSION_PAUSE = 30 * MIN;   // ØK: højst 5 nye forfaldne kort pr. session; resten venter (spredes over de næste dage)
   // Niveauer: XP til niveau n = 50·n·(n−1). Hvert nyt niveau giver et færdighedspoint (se game.js).
-  const TITLES = [[1, 'Nysgerrig'], [2, 'Bryggerlærling'], [3, 'Brygger'], [4, 'Destillatørlærling'], [5, 'Destillatør'], [6, 'Mesterdestillatør'], [7, 'Master Blender'], [8, 'Destillerichef'], [10, 'Legende']];   // 2.2 XP: titlerne følger den stejlere kurve
+  const TITLES = [[1, 'Nysgerrig'], [2, 'Bryggerlærling'], [3, 'Brygger'], [4, 'Destillatørlærling'], [5, 'Destillatør'], [6, 'Mesterdestillatør'], [7, 'Mesterblender'], [8, 'Destillerichef'], [10, 'Legende']];   // 2.2 XP: titlerne følger den stejlere kurve
   const XP_TRIN = 300, XP_VAEKST = 100;   // ØK: balanceres i fase 8 (2.2 XP, ejeren 18/11: for hurtigt op i niveau). Niveau 2 = 300, 3 = 800, 4 = 1500, 5 = 2400 XP (før: 100/300/600/1000)
   const xpFor = n => n <= 1 ? 0 : XP_TRIN * (n - 1) + XP_VAEKST * (n - 1) * (n - 2);
   const PRAISE = ['Rigtigt!', 'Flot!', 'Sådan!', 'Perfekt!', 'Godt gået!', 'Præcis!'];
@@ -344,10 +344,10 @@
   // 2.2 FX2: første lodrette plads (fra y0 og ned), hvor en boks på h x w px midt på skærmen ikke dækker en synlig knap. null = ingen plads
   function freeY(h, w, y0, x0) {   // 2.2 N11a: x0 = venstre kant (ellers midt på skærmen)
     const vh = innerHeight, l = x0 != null ? x0 : (innerWidth - w) / 2, r = l + w;
-    const rs = $$('button, .btn, a[href], [role="button"], .mission, .gm-hint, .res-bar').map(b => {   // 2.2 N10e (B3): chip-rækken er også en forhindring   // 2.2 FX5: missionskortet er også en forhindring (FX6: også guidekortet, når alle missioner er klaret)
-      const q = b.getBoundingClientRect(); if (!q.width || !q.height || q.bottom <= 0 || q.top >= vh || q.right <= l || q.left >= r || b.closest('.toast, .sm-card')) return null;
+    const rs = $$('button, .btn, a[href], [role="button"], .mission, .gm-hint, .res-bar, .sm-card').map(b => {   // F22-RET (A nr. 9): smagsnote-kortet har sin egen plads, beskederne lægger sig uden om det   // 2.2 N10e (B3): chip-rækken er også en forhindring   // 2.2 FX5: missionskortet er også en forhindring (FX6: også guidekortet, når alle missioner er klaret)
+      const q = b.getBoundingClientRect(); if (!q.width || !q.height || q.bottom <= 0 || q.top >= vh || q.right <= l || q.left >= r || (b.closest('.toast, .sm-card') && !b.matches('.sm-card'))) return null;
       const e = document.elementFromPoint(Math.min(Math.max(q.left + q.width / 2, 0), innerWidth - 1), Math.min(Math.max(q.top + q.height / 2, 0), vh - 1));
-      if (b.matches('.mission, .gm-hint, .res-bar')) return q;   // FX6: missionskortet tæller også bag et vindue, ellers ligger beskeden oven på kortet, når vinduet lukkes
+      if (b.matches('.mission, .gm-hint, .res-bar, .sm-card')) return q;   // FX6: missionskortet tæller også bag et vindue, ellers ligger beskeden oven på kortet, når vinduet lukkes
       return e && (e === b || b.contains(e) || e.closest('.toast, .sm-card')) ? q : null;   // kun knapper, der ikke ligger skjult bag et vindue
     }).filter(Boolean);
     for (let y = y0; y + h <= vh - 8; y += 8) if (!rs.some(q => q.top < y + h + 4 && q.bottom > y - 4)) return y;
@@ -586,8 +586,8 @@
         </div>
         <div class="review-card ${due ? 'due' : ''}">
           <div class="rc-icon">🧠</div>
-          <div class="dc-body"><b>Genopfriskning</b><small>${due ? `${due} kort er klar · giver <strong>+${Math.round(Math.min(FRESH_CAP, freshPct() + Math.min(due, REVIEW_N) * FRESH_PER) * 100)} %</strong> på salgspriser i ${FRESH_TID / 60000} min. og <span style="white-space:nowrap">${2 + Math.min(due, REVIEW_N) * REVIEW_COIN * level().n} <i class=coin-ic></i></span>` : freshPct() ? `🧠 Frisk viden +${Math.round(freshPct() * 100)} % (${freshMin()} min. tilbage)` : introduced ? `Alt er frisk · næste om ${fmtDur(next || 0)}` : 'Kort dukker op efter din første lektion'}</small>
-          <div class="memline"><div style="width:${memoryScore()}%"></div></div><small>Hukommelse: ${memoryScore()} %</small></div>
+          <div class="dc-body"><b>Genopfriskning</b><small>${due ? `${due} kort er klar · giver <strong>+${Math.round(Math.min(FRESH_CAP, freshPct() + Math.min(due, REVIEW_N) * FRESH_PER) * 100)} %</strong> på salgspriser i ${FRESH_TID / 60000} min. og <span style="white-space:nowrap">${2 + Math.min(due, REVIEW_N) * REVIEW_COIN * level().n} <i class=coin-ic></i></span>` : freshPct() ? `🧠 Frisk viden +${Math.round(freshPct() * 100)} % (${freshMin()} min. tilbage)` : introduced ? `Ingen kort skal øves nu · næste om ${fmtDur(next || 0)}` : 'Kort dukker op efter din første lektion'}</small>
+          <div class="memline"><div style="width:${memoryScore()}%"></div></div><small>Indlært: ${memoryScore()} %</small></div>
           <button class="btn ${due ? 'purple' : 'ghost'} small" id="reviewBtn" ${introduced ? '' : 'disabled'}>${due ? 'START' : 'ØV'}</button>
         </div>
       </div>`;
@@ -595,7 +595,7 @@
     UNITS.forEach((u, ui) => {
       const dn = u.lessons.filter(l => isDone(l.id)).length;
       const sec = h(`<section class="unit" style="--c:${u.color};--cd:${u.dark}">
-        <div class="unit-head"><div><small>ENHED ${ui + 1} · ${dn}/${u.lessons.length}</small><h2>${u.title}</h2><p>${u.desc}</p></div><div class="unit-icon">${u.icon}</div></div>
+        <div class="unit-head"><div><small>FORLØB ${ui + 1} · ${dn}/${u.lessons.length}</small><h2>${u.title}</h2><p>${u.desc}</p></div><div class="unit-icon">${u.icon}</div></div>
         <div class="path"></div></section>`);
       // Lektionerne vises som bryggeriets udstyr, forbundet af et rør i procesrækkefølge (slangegang: → så ←)
       const path = $('.path', sec), ls = u.lessons.map(l0 => lessonById[l0.id]);
@@ -1263,7 +1263,7 @@
       <div class="hero-pick">${[['a', '👨', 'Anders'], ['b', '👩', 'Sofie'], ['c', '🧔', 'Bjørn'], ['d', '👩‍🦱', 'Maja']].map(([k, ic, nm]) => `<button class="hp ${((S.hero || {}).model || 'a') === k ? 'sel' : ''}" data-hero="${k}"><span>${ic}</span><small>${nm}</small></button>`).join('')}</div>
       <label class="muted small">Navn på brygmesteren</label><input class="name-in hero-name" maxlength="20" placeholder="Fx Kim" value="${((S.hero || {}).name || '').replace(/"/g, '')}">
       ${window.DA && DA.hofHTML ? DA.hofHTML() : ''}
-      <h3 class="sec-title">Enheder</h3>
+      <h3 class="sec-title">Kursusforløb</h3>
       <div class="unit-progress">${UNITS.map(u => { const d = u.lessons.filter(l => isDone(l.id)).length; return `<div class="up"><span>${u.icon} ${u.title}</span><div class="upbar" style="--c:${u.color}"><div style="width:${d / u.lessons.length * 100}%"></div></div><small>${d}/${u.lessons.length}</small></div>`; }).join('')}</div>
       <h3 class="sec-title">💾 Gem og backup</h3>
       <div class="save-box">
@@ -1327,8 +1327,9 @@
         <div class="intro-dots">${INTRO.map((_, k) => `<i class="${k === i ? 'on' : ''}"></i>`).join('')}</div>
         <button class="btn green wide" id="inNext">${i < INTRO.length - 1 ? 'FORTSÆT' : 'LAD OS STARTE'}</button>${i < INTRO.length - 1 ? '<button class="btn ghost wide" id="inSkip">SPRING OVER</button>' : ''}</div>`, { cls: 'intro-modal', locked: true });
       { const bg = m.classList.contains('modal-bg') ? m : m.closest('.modal-bg'); if (bg && tidligByg()) { bg.style.transition = 'none'; bg.classList.add('show'); } }   // H1: introen står straks fast, ingen gennemsigtig fase
-      $('#inNext', m).onclick = () => { if (i < INTRO.length - 1) { i++; draw(); } else done(); };
-      const sk = $('#inSkip', m); if (sk) sk.onclick = done;
+      const t0 = performance.now(), early = () => performance.now() - t0 < 400;   // F22-RET (C fund 9): et tryk, der var på vej, før siden kom frem, springer den ikke over
+      $('#inNext', m).onclick = () => { if (early()) return; if (i < INTRO.length - 1) { i++; draw(); } else done(); };
+      const sk = $('#inSkip', m); if (sk) sk.onclick = () => { if (!early()) done(); };
     };
     const done = () => { S.introSeen = true; save(); closeModal(); go('learn'); };
     draw();

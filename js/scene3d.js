@@ -682,6 +682,24 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
       tx.needsUpdate = true; me.visible = list.some(c => !c.ghost);
     } };
   }
+  // F22-MARK3D (B fund 4): flasker på butikkens disk og reoler som én instans-mesh (1 draw call); antal og farve følger lageret (bridge.shelf3d)
+  const SHARED = {};
+  const BTL_COL = { whisky: 0xc8782a, rum: 0x5a3214, gin: 0x9fd0e0, beer: 0x6a4418 }, BTL_STD = [0xc8782a, 0x5a3214, 0x9fd0e0, 0x26365a];
+  function lagerFlasker(g, api, o, slots, s) {
+    const geo = SHARED.btl || (SHARED.btl = mergeGeos([new T.CylinderGeometry(0.05, 0.05, 0.2, 10).translate(0, 0.1, 0), new T.CylinderGeometry(0.018, 0.022, 0.08, 8).translate(0, 0.24, 0)]));
+    geo.userData.shared = true;
+    const im = instMesh(g, geo, std('shelfBtl', { color: 0xffffff, roughness: 0.22, metalness: 0.15 }), slots.length, false), col = new T.Color();
+    slots.forEach(([x, y, z], i) => { im.setMatrixAt(i, new T.Matrix4().makeScale(s, s, s).setPosition(x, y, z)); im.setColorAt(i, col.setHex(BTL_STD[i % 4])); });
+    im.computeBoundingSphere();
+    let next = 0, last = '';
+    api.tick(t => {
+      if (t < next || !o || !bridge.shelf3d) return; next = t + 0.8 + Math.random() * 0.4;
+      const S = bridge.shelf3d(o.uid), n = S ? Math.min(slots.length, S.n > 0 ? Math.max(1, Math.round(S.n / S.cap * slots.length)) : 0) : slots.length, key = S ? n + ':' + S.t.join(',') : 'std';
+      if (key === last) return; last = key;
+      for (let i = 0; i < n; i++) im.setColorAt(i, col.setHex(S && S.t.length ? BTL_COL[S.t[i % S.t.length]] || BTL_STD[0] : BTL_STD[i % 4]));
+      im.count = n; im.visible = n > 0; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    });
+  }
   function instMesh(g, geo, mat, n, shadow = true) { const im = new T.InstancedMesh(geo, mat, n); im.castShadow = shadow; im.receiveShadow = true; im.userData.keep = true; g.add(im); return im; }
 
   // Kun større dele kaster skygge (sparer mange draw calls i skyggepasset)
@@ -1229,8 +1247,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
       g.add(box(0.24, 0.16, 0.2, m.dark(), 0.45, 0.96, 0.12)); g.add(box(0.2, 0.02, 0.12, m.white(), 0.45, 1.05, 0.08));
       g.add(box(1.6, 0.05, 0.3, wood, 0, 1.25, -0.32)); g.add(box(1.6, 0.05, 0.3, wood, 0, 0.75, -0.32));
       [-0.82, 0.82].forEach(x => g.add(box(0.05, 1.3, 0.3, dark, x, 0.65, -0.32)));
-      const cols = [m.amber(), m.molasses(), m.glass(), m.navy()];
-      for (let k = 0; k < 2; k++) for (let i = 0; i < 7; i++) g.add(cyl(0.05, 0.05, 0.2, cols[(i + k) % 4], -0.66 + i * 0.22, (k ? 1.25 : 0.75) + 0.13, -0.32, 10));
+      lagerFlasker(g, api, o, [...Array(14)].map((_, j) => [-0.66 + (j % 7) * 0.22, j < 7 ? 0.775 : 1.275, -0.32]), 1);   // F22-MARK3D: flaskerne følger butikkens lager
       if (lv >= 2) {
         // Merch: t-shirts på et stativ og et bord med glas
         g.add(box(0.05, 1.0, 0.05, m.dark(), -0.95, 0.5, 0.35)); g.add(box(0.5, 0.03, 0.03, m.dark(), -0.95, 0.98, 0.35));
@@ -1422,7 +1439,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     // 2.1 trin D: reserve-modeller (bruges, hvis Kenney-modellerne ikke er indlæst)
     d_bord(g) { g.add(cyl(0.38, 0.38, 0.05, m.woodD(), 0, 0.75, 0)); g.add(cyl(0.05, 0.08, 0.72, m.dark(), 0, 0.37, 0)); [-0.62, 0.62].forEach(x => { g.add(cyl(0.025, 0.025, 0.42, m.dark(), x, 0.21, 0, 8)); g.add(cyl(0.15, 0.15, 0.05, std('leather', { color: 0x7a4526, roughness: 0.6 }), x, 0.44, 0, 14)); }); },
     d_lampe(g) { g.add(cyl(0.04, 0.12, 1.3, m.dark(), 0, 0.65, 0)); g.add(cyl(0.12, 0.2, 0.22, m.cream(), 0, 1.35, 0)); const gl = glowSprite(0xffd27a, 0.7, 0.4); gl.position.set(0, 1.3, 0); g.add(gl); },
-    d_reol(g) { [0.05, 0.45, 0.85, 1.25, 1.62].forEach(y => g.add(box(0.8, 0.04, 0.3, m.woodD(), 0, y, 0))); [-0.4, 0.4].forEach(x => g.add(box(0.04, 1.62, 0.3, m.woodD(), x, 0.81, 0))); [0.45, 0.85, 1.25].forEach(y => [-0.25, -0.08, 0.09, 0.26].forEach(x => g.add(cyl(0.035, 0.035, 0.24, std('btl', { color: 0x6b3e26, roughness: 0.3 }), x, y + 0.14, 0)))); },
+    d_reol(g, api, o) { [0.05, 0.45, 0.85, 1.25, 1.62].forEach(y => g.add(box(0.8, 0.04, 0.3, m.woodD(), 0, y, 0))); [-0.4, 0.4].forEach(x => g.add(box(0.04, 1.62, 0.3, m.woodD(), x, 0.81, 0))); lagerFlasker(g, api, o, [1.25, 0.85, 0.45].flatMap(y => [-0.25, -0.08, 0.09, 0.26].map(x => [x, y + 0.02, 0])), 0.7); },   // F22-MARK3D: flaskerne følger lageret
     // 2.2 VT (ejeren): vitrinen viser spillerens præmier. Fadet ligger nederst, medaljer og pokaler står på to hylder (én flettet mesh)
     d_vitrine(g) { g.add(box(0.8, 0.5, 0.6, m.woodD(), 0, 0.25, 0)); [-0.29, 0.29].forEach(z => g.add(box(0.8, 0.04, 0.04, m.woodD(), 0, 1.42, z))); [-0.39, 0.39].forEach(x => g.add(box(0.04, 0.04, 0.6, m.woodD(), x, 1.42, 0))); g.add(box(0.7, 0.06, 0.18, m.woodD(), 0, 0.99, -0.15)); const ck = cyl(0.12, 0.12, 0.34, std('cask', { color: 0x8a5a2e, roughness: 0.8 }), 0, 0.63, -0.14, 16); ck.rotation.z = Math.PI / 2; g.add(ck); [-0.11, 0.11].forEach(x => { const h = torus(0.123, 0.012, m.dark(), x, 0.63, -0.14, 0); h.rotation.y = Math.PI / 2; g.add(h); }); const vel = std('vtVelvet', { color: 0x5a1c24, roughness: 1 }); g.add(box(0.74, 0.012, 0.5, vel, 0, 0.506, 0)); g.add(box(0.74, 0.02, 0.5, m.glass(), 0, 0.95, 0)); g.add(box(0.7, 0.008, 0.46, vel, 0, 0.964, 0)); [-0.37, 0.37].forEach(x => [-0.27, 0.27].forEach(z => g.add(box(0.025, 0.9, 0.025, m.brass(), x, 0.95, z)))); const pr = vtPrizes(); if (pr.length) g.add(vtPrizeMesh(pr)); const gl = mesh(new T.BoxGeometry(0.78, 0.9, 0.58), new T.MeshStandardMaterial({ color: 0xcfe8ff, transparent: true, opacity: 0.14, roughness: 0.05 }), 0, 0.95, 0); gl.castShadow = false; g.add(gl); const l = glowSprite(0xfff1c4, 0.5, 0.25); l.position.set(0, 1.3, 0.12); g.add(l); },
     d_neon(g) {
@@ -2455,6 +2472,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     // 3D-grafikeren 4: skiltet står nu som en port over den RIGTIGE indkørsel (hovedstien, hvor lastbilerne kører ind), så lastbilen kører ind under brandet
     const mainP = (bridge.PATHS || []).filter(p => p.h >= 6 && p.w >= 1 && p.r + p.h >= ROWS - 1).sort((a, b) => Math.abs(wx(a.c) + a.w / 2) - Math.abs(wx(b.c) + b.w / 2))[0];
     if (mainP && mainP.w >= 1.5) { buildGate(b, sg, post, mainP, roadZ); return; }
+    MK.gate = { x: wx(8) - 2.1, z: roadZ + 0.42 };   // F22-MARK3D: kendskabsflaget står ved indkørslen
     // Indkørslen (3D-grafikeren 2): murede piller med kobberhætte og lygte, skiltet i en mørk ramme med messingkant og buksbom ved foden
     const brickM = MAT.pillar || (MAT.pillar = enhance(new T.MeshStandardMaterial({ map: repTex(brickTex(), 1, 5), roughness: 0.9 }))), stone = std('stone', { color: 0xcfc6b8, roughness: 0.9 });
     [-1.33, 1.33].forEach(x => {
@@ -2482,6 +2500,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   function buildGate(b, sg, post, mainP, roadZ) {
     const jx = wx(mainP.c) + mainP.w / 2, hw = Math.min(1.1, mainP.w / 2 - 0.02), fw = Math.min(2.05, hw * 2 - 0.3), fh = fw * GATE_H / GATE_W, ph = Math.max(2.4, 1.6 + fh + 0.42);
     sg.position.set(jx, 0, roadZ - 0.8);
+    MK.gate = { x: jx - hw - 1.6, z: roadZ - 0.6 };   // F22-MARK3D: kendskabsflaget står til venstre for porten
     const brickM = MAT.pillar || (MAT.pillar = enhance(new T.MeshStandardMaterial({ map: repTex(brickTex(), 1, 5), roughness: 0.9 }))), stone = std('stone', { color: 0xcfc6b8, roughness: 0.9 });
     const iron = std('gateIron', { color: 0x1d1f22, roughness: 0.45, metalness: 0.5 });
     [-hw, hw].forEach(x => {
@@ -2568,6 +2587,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     // brand (skilt, lastbil og neonskilte bygges om, når spilleren ændrer navn, farver eller logo)
     const bs = JSON.stringify(bridge.brand ? bridge.brand() : null);
     if (bs !== groups.brandSig) { groups.brandSig = bs; rebuildBrand(); objById.forEach((g, uid) => { if (g.userData.type === 'd_neon') { groups.objs.remove(g); disposeTree(g); objById.delete(uid); } }); }
+    mktSync();   // F22-MARK3D: marketingkontor, banner og kendskabsflag (efter brandet, så porten er kendt)
     // objekter
     const objs = bridge.objs(), seen = new Set(), first = !groups.inited;
     objs.forEach(o => {
@@ -2992,6 +3012,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     for (let c = 0; c < COLS; c++) { occGrid[c] = []; for (let r = 0; r < ROWS; r++) occGrid[c][r] = false; }
     bridge.TREES.forEach(([c, r]) => { if (occGrid[c]) occGrid[c][r] = true; });
     bridge.objs().forEach(o => { const f = bridge.fpo(o); for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) if (occGrid[o.c + i]) occGrid[o.c + i][o.r + j] = true; });
+    if (MK.spot && occGrid[MK.spot.c]) occGrid[MK.spot.c][MK.spot.r] = true;   // F22-MARK3D: marketingkontoret
     unstick();
     const built = bridge.SECTIONS.filter(s => bridge.zoneInfo(s.id).built).map(s => s.id);
     const visitors = built.includes('butikhus') ? (bridge.visitorN ? bridge.visitorN() : 2) : 0;
@@ -3419,16 +3440,16 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
           const tiles = freeTiles(p.zone ? (c, r, z) => z === p.zone : null);
           // Medarbejdere går hen til deres maskine og bliver der, mens de arbejder
           const info = p.staffId != null && bridge.staff ? bridge.staff().find(st => st.id === p.staffId) : null;
-          const o = info && info.at ? bridge.objs().find(x => x.uid === info.at) : null;
+          const o = info && info.mkt && MK.spot ? MK.spot.o : info && info.at ? bridge.objs().find(x => x.uid === info.at) : null;   // F22-MARK3D: marketing går til kontoret
           p.working = !!(info && info.working);
           if (o) {
-            const f = bridge.fpo(o), fc = [wx(o.c) + f.w / 2, wz(o.r) + f.h / 2], bp = o.type === 'bardisk' ? barPost(o, p, tiles) : null;
+            const f = o.mkt ? { w: 1, h: 1 } : bridge.fpo(o), fc = [wx(o.c) + f.w / 2, wz(o.r) + f.h / 2], bp = o.type === 'bardisk' ? barPost(o, p, tiles) : null;
             const near = tiles.filter(([c, r]) => c >= o.c - 1 && c <= o.c + f.w && r >= o.r - 1 && r <= o.r + f.h)
               .sort(bp ? (a, b) => Math.hypot(wx(a[0]) + 0.5 - bp.end[0], wz(a[1]) + 0.5 - bp.end[1]) - Math.hypot(wx(b[0]) + 0.5 - bp.end[0], wz(b[1]) + 0.5 - bp.end[1])   // F22-BARFX: bartenderen går til feltet ved diskens ende
                 : (a, b) => (Math.abs(a[0] - p.c) + Math.abs(a[1] - p.r)) - (Math.abs(b[0] - p.c) + Math.abs(b[1] - p.r)));
             const spot = near.find(([c, r]) => (c === p.c && r === p.r) || !people.some(q => q !== p && q.c === c && q.r === r)) || near[0];
             if (spot && spot[0] === p.c && spot[1] === p.r) {
-              if (p.working && FETCH[p.zone] && lastPeopleT > (p.nextFetch || (p.nextFetch = lastPeopleT + 3 + rand() * 8))) {
+              if (p.working && !o.mkt && FETCH[p.zone] && lastPeopleT > (p.nextFetch || (p.nextFetch = lastPeopleT + 3 + rand() * 8))) {
                 const sp2 = fetchSpot(p), path = sp2 && (bridge.findPath ? bridge.findPath([p.c, p.r], [sp2.c, sp2.r]) : bfs([p.c, p.r], [sp2.c, sp2.r]));
                 if (path && path.length && path.length <= 7) { p.fetch = { ph: 'go', ch: FETCH[p.zone], home: [p.c, p.r], fc, sf: sp2.face }; p.path = path; p.faceNext = null; p.wait = 0; return; }
                 p.nextFetch = lastPeopleT + 6;
@@ -3875,7 +3896,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   const TRK_KINDS = {
     delivery: { crates: 3, max: 6, emoji: '📦', crateCol: null },
     grossist: { crates: 3, max: 6, emoji: '🏷️', crateCol: 0xc99d63, cab: 0x93a197, acc: 0xf1ede2, label: ['🚚 GROSSIST'] },
-    export: { crates: 4, max: 8, emoji: '🌍', crateCol: 0xa8743f, box: true, long: true }
+    export: { crates: 4, max: 8, emoji: '🌍', crateCol: 0xa8743f, box: true, long: true },
+    kampagne: { crates: 2, max: 4, emoji: '📣', crateCol: 0xf6c630, cab: 0xd9463b, acc: 0xf6c630, label: ['📣 REKLAME'] }   // F22-MARK3D: kampagnebilen kører ud med plakater
   };
   const trkBrandNow = () => (bridge && bridge.brand && bridge.brand()) || { name: 'DESTILLERI', logo: '🥃', bg: '#1f2a44', fg: '#e8c77a' };
   const trkLabelTex = (K, b) => K.label ? signTex(K.label, { h: 124, size: 60, top: '#f1ede2', bot: '#d3ccb8', edge: '#5d6b61', fg: '#e9efe9' }) : brandTex(b);
@@ -4410,6 +4432,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   }
   function tap(e) {
     if (bridge.isPlacing()) { const [c, r] = tileAt(e); if (c !== null) bridge.onTile(c, r, true); return; }
+    if (!bridge.isEditing() && mktHit(e)) { mktTap(); return; }   // F22-MARK3D: tryk på flaget viser kendskabet
     if (!bridge.isEditing() && bridge.onKobbi && kobbiHit(e)) { if (!reducedMotion()) KB.wave = clock.getElapsedTime(); bridge.onKobbi(); return; }   // 2.2 H2
     const p = pickAt(e);
     if (p && p.obj && bridge.isEditing()) { p.obj.userData.bounce = clock.getElapsedTime(); bridge.onPick(p.obj.userData.uid); return; }
@@ -4851,6 +4874,144 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     requestAnimationFrame(step);
   }
 
+  // ------------------------------------------------------------------ F22-MARK3D: marketing i 3D (kun visning)
+  // Kontor i butikken, kampagnebanner over butikkens dør, kendskabsflag ved porten og et ikon over kampagnegæsterne.
+  // Læser bridge.mkt() (kendskab og den aktive kampagne). Få draw calls: de faste dele bages (mergeStatic); skilte er én plan hver.
+  const MK = { g: null, sig: '', spot: null, poster: null, bannerM: null, flag: null, flagG: null, flagY: 0, lbl: null, lblEnd: 0, kSig: null, kSigB: null, poll: 0, info: null, gate: null, say: 0, icM: {} };
+  const MK_BAN = { some: ['Følg os online', '#3f78c0'], presse: ['Ny batch ude nu', '#2b3a55'], smagning: ['Smag os i vinhandlen', '#8b2a3a'], bartender: ['Nu i cocktailbaren', '#1f6f6a'], festival: ['Mød os på festivalen', '#c23b30'], ev_smag: ['Smagning i dag', '#a8672f'], ev_tour: ['Rundvisning i dag', '#3f8a2a'], ev_rel: ['Releasefest i dag', '#7a4fd6'] };
+  const mkBanTex = (icon, text, bg) => tex('mkban' + icon + text + bg, 512, 192, (g, w, h) => {
+    rr(g, 6, 6, w - 12, h - 12, 22); g.fillStyle = bg; g.fill();
+    g.save(); g.clip(); g.fillStyle = 'rgba(255,255,255,.16)'; g.fillRect(0, 10, w, 10); g.fillStyle = 'rgba(0,0,0,.18)'; g.fillRect(0, h - 26, w, 20); g.restore();
+    rr(g, 6, 6, w - 12, h - 12, 22); g.lineWidth = 9; g.strokeStyle = '#f3e6c4'; g.stroke();
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '96px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.fillText(icon, 92, h / 2 + 6);
+    const words = text.toUpperCase().split(' '), half = Math.ceil(words.length / 2), lines = words.length > 2 ? [words.slice(0, half).join(' '), words.slice(half).join(' ')] : [words.join(' ')];
+    g.fillStyle = '#fff8e6'; g.lineJoin = 'round';
+    lines.forEach((ln, i) => { fitFont(g, ln, lines.length > 1 ? 50 : 60, w - 210); const y = lines.length > 1 ? h / 2 - 28 + i * 58 : h / 2 + 4; g.lineWidth = 8; g.strokeStyle = 'rgba(0,0,0,.35)'; g.strokeText(ln, 330, y); g.fillText(ln, 330, y); });
+  });
+  const mkFlagTex = b => tex('mkflag' + b.bg + b.fg + b.logo, 192, 128, (g, w, h) => {
+    g.fillStyle = b.bg; g.fillRect(0, 0, w, h); g.fillStyle = b.fg; g.fillRect(0, h * 0.78, w, h * 0.1);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '70px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.fillText(b.logo || '📣', w / 2, h * 0.42);
+  });
+  function mkLblTex(k) {
+    return canvasTex(256, 96, g => { rr(g, 4, 4, 248, 88, 22); g.fillStyle = '#fffaf0'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#7a4a26'; g.stroke(); g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2410'; fitFont(g, `📣 Kendskab ${k}`, 40, 230); g.fillText(`📣 Kendskab ${k}`, 128, 50); });
+  }
+  // Kontorets felt: et frit hjørne ved butikkens bagvæg (nord), ikke ved en dør og med et frit felt foran
+  function mktSpotCalc() {
+    const zi = bridge.zoneInfo('butikhus'); if (!zi || !zi.built) return null;
+    const R = zi.rect, doors = bridge.doors ? bridge.doors() : [], objs = bridge.objs();
+    const isDoor = (c, r) => doors.some(d => (d.in[0] === c && d.in[1] === r));
+    const occ = (c, r) => objs.some(o => { const f = bridge.fpo(o); return c >= o.c && c < o.c + f.w && r >= o.r && r < o.r + f.h; });
+    const ok = (c, r) => c >= R.c && c < R.c + R.w && r >= R.r && r < R.r + R.h && !isDoor(c, r) && !occ(c, r);
+    const cand = [];
+    for (let c = R.c; c < R.c + R.w; c++) if (ok(c, R.r) && ok(c, R.r + 1)) cand.push([c, R.r]);
+    if (!cand.length) for (let r = R.r; r < R.r + R.h; r++) if (ok(R.c, r) && ok(R.c + 1, r)) cand.push([R.c, r]);
+    if (!cand.length) return null;
+    return { c: cand[0][0], r: cand[0][1], north: cand[0][1] === R.r };
+  }
+  function mktOffice(sp) {
+    const g = new T.Group(), cork = std('mktCork', { color: 0xc49a6c, roughness: 0.95 }), scr = std('mktScreen', { color: 0x9fd4ff, emissive: 0x4f98d8, emissiveIntensity: 0.55, roughness: 0.3 }, { ao: false });
+    // skrivebord med skærm, tastatur og kaffekop, en kontorstol og en opslagstavle med sedler
+    g.add(box(0.86, 0.05, 0.42, m.wood(), 0, 0.72, -0.22));
+    [[-0.39, -0.39], [0.39, -0.39], [-0.39, -0.05], [0.39, -0.05]].forEach(([x, z]) => g.add(box(0.04, 0.7, 0.04, m.dark(), x, 0.35, z)));
+    g.add(box(0.4, 0.26, 0.03, m.dark(), 0.06, 0.96, -0.33)); g.add(box(0.35, 0.21, 0.01, scr, 0.06, 0.96, -0.313)); g.add(box(0.05, 0.12, 0.05, m.dark(), 0.06, 0.8, -0.35));
+    g.add(box(0.3, 0.02, 0.1, m.dark(), 0.06, 0.755, -0.16)); g.add(cyl(0.035, 0.03, 0.07, m.cream(), -0.3, 0.78, -0.2, 10));
+    g.add(box(0.36, 0.05, 0.36, m.dark(), 0.06, 0.46, 0.14)); g.add(box(0.36, 0.38, 0.05, m.dark(), 0.06, 0.68, 0.31)); g.add(cyl(0.03, 0.03, 0.4, m.dark(), 0.06, 0.22, 0.14, 8)); g.add(box(0.4, 0.03, 0.06, m.dark(), 0.06, 0.03, 0.14));
+    g.add(box(0.98, 0.62, 0.03, m.woodD(), -0.02, 1.25, -0.41)); g.add(box(0.9, 0.54, 0.02, cork, -0.02, 1.25, -0.395));
+    [[-0.36, 1.38, 0], [-0.2, 1.12, 1], [0.3, 1.4, 1], [0.34, 1.12, 0]].forEach(([x, y, k]) => g.add(box(0.13, 0.15, 0.008, k ? m.yellow() : m.cream(), x, y, -0.38)));
+    // lille skilt over tavlen
+    const sg = new T.Mesh(new T.PlaneGeometry(0.7, 0.17), new T.MeshBasicMaterial({ map: signTex(['MARKETING'], { h: 124, size: 62, top: '#2b3a55', bot: '#1b2233', edge: '#c9a24a', fg: '#f0cf7e' }), transparent: true }));
+    sg.position.set(-0.02, 1.68, -0.4); g.add(sg);
+    g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    mergeStatic(g);
+    // plakaten for kampagnen hænger midt på tavlen, mens kampagnen kører
+    MK.poster = new T.Mesh(new T.PlaneGeometry(0.52, 0.2), new T.MeshBasicMaterial({ map: mkBanTex('📣', 'Kampagne', '#2b3a55') }));
+    MK.poster.position.set(0.0, 1.25, -0.375); MK.poster.visible = false; MK.poster.userData.keep = true; g.add(MK.poster);
+    g.position.set(wx(sp.c) + 0.5, FLOOR, wz(sp.r) + 0.5);
+    if (!sp.north) g.rotation.y = -Math.PI / 2;   // reserve: mod vestvæggen
+    return g;
+  }
+  function mktBanner(R, d) {
+    const g = new T.Group(), post = std('signPost', { color: 0x23262b, roughness: 0.5, metalness: 0.3 }), y0 = FLOOR + WALL_H + 0.08;
+    [-0.68, 0.68].forEach(x => g.add(box(0.05, 1.0, 0.05, post, x, y0 + 0.5, 0)));
+    g.add(box(1.44, 0.04, 0.05, post, 0, y0 + 0.98, 0));
+    mergeStatic(g);
+    MK.bannerM = new T.MeshBasicMaterial({ map: mkBanTex('🛍️', 'Butikken er åben', '#a8672f') });
+    [1, -1].forEach(sd => { const p = new T.Mesh(new T.PlaneGeometry(1.3, 0.49), MK.bannerM); p.position.set(0, y0 + 0.68, sd * 0.03); if (sd < 0) p.rotation.y = Math.PI; p.userData.keep = true; g.add(p); });
+    const vert = d.side === 'N' || d.side === 'S';
+    const x = vert ? wx(d.in[0]) + 0.5 : wx(d.side === 'W' ? R.c : R.c + R.w), z = vert ? wz(d.side === 'N' ? R.r : R.r + R.h) : wz(d.in[1]) + 0.5;
+    g.position.set(x, 0, z); if (!vert) g.rotation.y = Math.PI / 2;
+    return g;
+  }
+  function mktFlag() {
+    const g = new T.Group(), G0 = MK.gate; if (!G0) return null;
+    const stone = std('stone', { color: 0xcfc6b8, roughness: 0.9 });
+    g.add(box(0.36, 0.12, 0.36, stone, 0, 0.06, 0)); g.add(cyl(0.035, 0.045, 3.1, m.steel(), 0, 1.6, 0, 10)); g.add(sph(0.06, m.steel(), 0, 3.18, 0, 10, 8));
+    mergeStatic(g);
+    const b = trkBrandNow();
+    const fg = new T.Group(); fg.userData.keep = true;
+    const fl = new T.Mesh(new T.PlaneGeometry(0.8, 0.53), new T.MeshBasicMaterial({ map: mkFlagTex(b), side: T.DoubleSide })); fl.position.x = 0.43; fg.add(fl);
+    g.add(fg); MK.flag = fg;
+    const lbl = new T.Sprite(new T.SpriteMaterial({ transparent: true, depthTest: false })); lbl.scale.set(0.9, 0.34, 1); lbl.position.set(0.45, 0.6, 0); lbl.renderOrder = 14; lbl.visible = false; lbl.userData.keep = true; fg.add(lbl); MK.lbl = lbl;
+    g.position.set(G0.x, 0, G0.z);
+    MK.flagG = g;
+    return g;
+  }
+  function mktSync() {
+    const zi = bridge.zoneInfo('butikhus'), sp = mktSpotCalc(), b = trkBrandNow();
+    const doors = (bridge.doors ? bridge.doors() : []).filter(d => d.id === 'butikhus');
+    const sig = JSON.stringify([zi && zi.built, zi && zi.rect, sp, doors.map(d => [d.side, d.in]), MK.gate, b.bg, b.fg, b.logo]);
+    MK.spot = sp ? { c: sp.c, r: sp.r, o: { mkt: true, uid: '__mkt', c: sp.c, r: sp.r } } : null;
+    if (sig === MK.sig) return;
+    MK.sig = sig; MK.kSig = null; MK.kSigB = null; MK.flagY = 0;
+    if (MK.g) { scene.remove(MK.g); disposeTree(MK.g); }
+    MK.g = new T.Group(); scene.add(MK.g); MK.poster = null; MK.bannerM = null; MK.flag = null; MK.flagG = null; MK.lbl = null;
+    if (zi && zi.built && sp) MK.g.add(mktOffice(sp));
+    if (zi && zi.built && doors.length) MK.g.add(mktBanner(zi.rect, doors.find(d => d.side === 'N') || doors[0]));
+    const f = mktFlag(); if (f) MK.g.add(f);
+  }
+  function mktHit(e) { if (!MK.flagG) return false; setNdc(e); return ray.intersectObject(MK.flagG, true).length > 0; }
+  function mktTap() { if (!MK.lbl) return; const k = Math.round((MK.info && MK.info.kend) || 0); if (MK.lbl.material.map) MK.lbl.material.map.dispose(); MK.lbl.material.map = mkLblTex(k); MK.lbl.material.needsUpdate = true; MK.lbl.visible = true; MK.lblEnd = clock.getElapsedTime() + 4; }
+  function tickMkt(t) {
+    if (!bridge || !bridge.mkt || !MK.g) return;
+    if (t >= MK.poll) { MK.poll = t + 0.5; MK.info = bridge.mkt(); MK.ids = new Set(bridge.staff().filter(s => s.mkt).map(s => s.id)); }
+    const I = MK.info; if (!I) return;
+    const K = I.kamp, ks = K ? K.id + ':' + K.t0 : '';
+    // banner og plakat skifter efter kampagnen
+    if (ks !== MK.kSig) {
+      const prev = MK.kSig; MK.kSig = ks;
+      const B = K ? (MK_BAN[K.id] || ['Kampagne', '#2b3a55']) : null;
+      if (MK.bannerM) { MK.bannerM.map = K ? mkBanTex(K.icon, B[0], B[1]) : mkBanTex('🛍️', 'Butikken er åben', '#a8672f'); MK.bannerM.needsUpdate = true; }
+      if (MK.poster) { MK.poster.visible = !!K; if (K) { MK.poster.material.map = mkBanTex(K.icon, B[0], B[1]); MK.poster.material.needsUpdate = true; } }
+      if (prev !== null && !!prev !== !!K && occGrid) buildOcc();   // flere eller færre gæster
+    }
+    // flaget hejses efter kendskabet (0-100) og vajer lidt
+    if (MK.flag) {
+      const goal = 0.7 + Math.max(0, Math.min(100, I.kend)) / 100 * 2.15;
+      MK.flagY = MK.flagY ? MK.flagY + (goal - MK.flagY) * Math.min(1, 0.03) : goal;
+      MK.flag.position.y = MK.flagY;
+      if (!reducedMotion()) MK.flag.rotation.y = Math.sin(t * 2.1) * 0.18;
+      if (MK.lbl && MK.lbl.visible && t > MK.lblEnd) MK.lbl.visible = false;
+    }
+    // marketingmedarbejderen: mærke over hovedet, og under en kampagne en boble med kampagnens ikon
+    people.forEach(p => {
+      if (p.staffId == null || p.zone !== 'butikhus') return;
+      const ud = p.g.userData;
+      if (!MK.ids || !MK.ids.has(p.staffId)) { if (ud.mkBadge) ud.mkBadge.visible = false; return; }
+      if (!ud.mkBadge) { ud.mkBadge = new T.Sprite(mkIcM('📣')); ud.mkBadge.scale.set(0.24, 0.24, 1); ud.mkBadge.position.y = 1.18; ud.mkBadge.renderOrder = 12; p.g.add(ud.mkBadge); }
+      ud.mkBadge.visible = !(ud.react && ud.react.visible);
+      if (K && t > MK.say && !p.path.length) { MK.say = t + 6; sayIcon(p, t, K.icon); }
+    });
+    // kampagnegæster: de sidst ankomne gæster får kampagnens ikon over hovedet
+    const vis = people.filter(p => p.visitor && !p.holdP && !p.wish && !p.bar), n = K ? Math.min(I.gaester || 0, vis.length) : 0;
+    vis.forEach((p, i) => {
+      const on = i >= vis.length - n, ud = p.g.userData;
+      if (on && !ud.mkIc) { ud.mkIc = new T.Sprite(mkIcM(K.icon)); ud.mkIc.scale.set(0.26, 0.26, 1); ud.mkIc.position.y = 1.2; ud.mkIc.renderOrder = 12; p.g.add(ud.mkIc); }
+      if (ud.mkIc) { if (on && ud.mkIc.material !== mkIcM(K.icon)) ud.mkIc.material = mkIcM(K.icon); ud.mkIc.visible = on && !(ud.react && ud.react.visible); if (on) ud.mkIc.position.y = 1.2 + (reducedMotion() ? 0 : Math.sin(t * 3 + i) * 0.04); }
+    });
+  }
+  const mkIcM = ic => MK.icM[ic] || (MK.icM[ic] = new T.SpriteMaterial({ map: emojiTex(ic), depthTest: false, transparent: true }));
+
   // ------------------------------------------------------------------ løkke
   function loop() {
     if (!running) return;
@@ -4887,6 +5048,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     { const l0 = performance.now(); tickLiv(t); tickKlar(t); LV.ms = performance.now() - l0; }   // 2.2 I2 (LV.ms: tidsforbrug til måling)
     tickLife(t, dt);
     tickTrucks(t, dt); tickTruckWait(t, dt);
+    tickMkt(t);   // F22-MARK3D
     qualityTick(performance.now());
     renderer.render(scene, camera);
     placeBadges();
@@ -5174,6 +5336,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     cheer(sec = 2.5) { cheerUntil = lastPeopleT + sec; },
     // Lastbil ved levering ('delivery'), eksport ('export') og grossistsalg ('grossist'). Kø med loft, så mange kald ikke giver kaos (3D-grafikeren 3)
     truck(kind) { truckCall(kind); },
+    mkInfo() { if (!renderer || !MK.g) return null; const r = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }, med = r(); MK.g.visible = false; const uden = r(); MK.g.visible = true; return { spot: MK.spot && [MK.spot.c, MK.spot.r], gate: MK.gate, info: MK.info, flagY: MK.flagY, med, uden, plakat: !!(MK.poster && MK.poster.visible), label: !!(MK.lbl && MK.lbl.visible) }; },   // F22-MARK3D: test (draw calls med/uden marketing-pynten)
     get quality() { return QA.lv; },
     get cpu() { return QA.lastCpu; }, get livMs() { return LV.ms || 0; },   // 2.2 I2: billedtid i ms (til måling før/efter)
     get renderer() { return renderer; },

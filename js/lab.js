@@ -224,7 +224,7 @@ var Lab = (function () {
     var top = AX6.slice().sort(function (a, b) { return (p.ax[b] || 0) - (p.ax[a] || 0); }).slice(0, 3);
     return '<div class="vid-fc"><div class="vid-fw" title="F = frugt, S = sødme, Kr = krydderi, R = røg, K = korn, M = mundfølelse">' + Wheel.raw({ ax: p.ax, farve: 1 }, { size: 'small', labels: 'letters', ghost: { ax: p0.ax } }) + '</div><div class="vid-fi" title="Forventet smag for hele batchen ud fra din viden. Stiplet i hjulet = standardopskriften. ± er usikkerheden.">' +
       '<span class="vid-chips"><b>Forventet smag</b>' + top.map(function (q) { return '<span class="vid-chip">' + MET_K[q][0] + ' ' + fm(p.ax[q] || 0, 1) + ' <small>±' + fm(bnd[q], 1) + '</small></span>'; }).join('') + '</span>' +
-      (ukendt.length ? '<small class="vid-uk">Ikke med (ukendt): ' + ukendt.map(function (k) { return esc(lcN(VARS[k])); }).join(', ') + '</small>' : '') + '</div></div>';
+      (ukendt.length ? '<small class="vid-uk">Ikke regnet med endnu (undersøg i 🔬): ' + ukendt.map(function (k) { return esc(lcN(VARS[k])); }).join(', ') + '</small>' : '') + '</div></div>';
   }
   // Lært-rækkerne kan også låses op af videnspunkter (laboratoriet og gamle specifikationer, ikke produktionen, hvor alt andet også varierer)
   function seenViden(r) {
@@ -598,7 +598,7 @@ var Lab = (function () {
   // LABFX A1: kan dit anlæg køre fundets værdi? (kun til information; spilleren vælger selv i maskinen)
   function canRunTxt(f) { var V = VARS[f.v]; return V && V.canRun && !V.canRun(f.x) ? (V.canTxt ? V.canTxt(f.x) : 'Dit anlæg kan ikke køre den værdi.') : ''; }
   // Hvilken maskine har skyderen for variablen? (knappen SE DET I MASKINEN)
-  var MASKN = { maeskekar: 'mæskekarret', gaerkar: 'gærkarret', spiritstill: 'spirit stillen', hybrid: 'hybridanlægget', roegeri: 'røgeriet', romkar: 'romkarret' };
+  var MASKN = { maeskekar: 'mæskekarret', gaerkar: 'gærkarret', spiritstill: 'finbrændingskedlen', hybrid: 'hybridanlægget', roegeri: 'røgeriet', romkar: 'romkarret' };
   var MASK = { mashT: 'maeskekar', urt: 'maeskekar', ppm: 'maeskekar', ferH: 'gaerkar', gStart: 'gaerkar', stamme: 'gaerkar', s2: 'spiritstill', hast: 'spiritstill', plader: 'hybrid', deph: 'hybrid', roegH: 'roegeri', dunder: 'romkar' };
 
   // ---------- 2.2 kontrakt: åbn laboratoriet med et foreslået forsøg ----------

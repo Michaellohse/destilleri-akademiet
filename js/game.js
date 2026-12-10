@@ -7546,7 +7546,7 @@
     reol: uid => window.Reollager ? Reollager.counts(Math.max(0, objsOf('reollager').findIndex(o => o.uid === uid))) : { etager: [0, 0, 0] },   // F7b-hook: 3D-reollageret (etager = [top, midt, bund])
     varm: uid => { const os = objsOf('varmtlager'), i = Math.max(0, os.findIndex(o => o.uid === uid)), cs = (varmPack()[i] || { cs: [] }).cs, st = varmSet(); return { n: cs.length, sv: cs.length ? cs.some(c => c.varmSv) : st.sv, T: cs.length ? Math.round(cs.reduce((a, c) => a + (c.varmT != null ? c.varmT : 25), 0) / cs.length) : st.T }; },   // F5b-hook: til 3D (scene3d: bridge.varm(uid)); lagerets egen T (gennemsnit) og antal fade
     kael: () => { const k = G().kael; return { built: owns('kaelder'), lv: owns('kaelder') ? lvOfObj(objsOf('kaelder')[0]) : 0, res: k ? resUsed() : 0, slots: kSlots(), auction: !!(k && k.auc), book: k ? Object.keys(k.book).length : 0, ages: k ? k.res.map(c => ({ age: ageYears(c) })).sort((a, b) => b.age - a.age).slice(0, 6) : [] }; },   // 2.2 FX3: de ældste fade i reserven vises med farve og kridtmærke
-    staff: () => (G().staff || []).filter(p => p.at).map(p => Object.assign({ id: p.id, zone: STAFF_ZONE[p.at] }, staffSpot(p), p.at === 'marketing' ? { mkt: true, working: !!mktKamp() } : null)),   // F22-MARK3D: marketing arbejder ved kontoret i butikken (3D)
+    staff: () => (G().staff || []).filter(p => p.at).map(p => Object.assign({ id: p.id, zone: STAFF_ZONE[p.at], w: p.at, task: p.task || '', ic: (WORK[p.at] || {}).icon || '' }, staffSpot(p), p.at === 'marketing' ? { mkt: true, working: !!mktKamp() } : null)),   // F22-MARK3D: marketing arbejder ved kontoret i butikken (3D)
     mkt: () => { const k = mktKamp(); return { kend: G().kend, kamp: k, gaester: eventNow() ? 4 : k ? 1 : 0 }; },   // F22-MARK3D: kun visning (kendskab, aktiv kampagne og ekstra gæster i 3D)
     shelf3d: uid => {   // F22-MARK3D: hvor mange flasker der står på butikkens disk/reol (3D-hylderne følger lageret)
       const o = objByUid(uid); if (!o || !owns('shop')) return null;
@@ -7603,6 +7603,7 @@
     onObject: (t, uid) => t === '__puds' ? puds(uid) : t === '__pligt' ? FaseJ.pligt(uid) : t === '__vent' ? showVent(uid) : t === '__lab' ? Lab.open('forsoeg') : fejlAktiv(uid) ? showFejl(uid) : tapStation(t, uid),   // 2.2 H4: første tryk på maskinen med fejl viser kortet
     kobbi: () => { if (!F22.kobbi || placing || editing || DA.inLesson) return null; const k = kobbiTarget(); return k && { key: k.key, kind: k.kind, c: k.c, r: k.r, w: k.w, h: k.h, at: !!k.at }; },   // 2.2 H2
     onKobbi: () => showKobbi(),
+    onPerson: id => { if (!(G().staff || []).some(p => p.id === id)) return; openDrawer('staff'); const d = drawer && $(`.staff-card[data-sid="${id}"]`, drawer.m); if (d) { d.open = true; setTimeout(() => d.scrollIntoView({ block: 'center', behavior: 'smooth' }), 80); } },   // F22-LIV: tryk på en ansat i 3D åbner netop hans/hendes kort
     liv: () => F22.liv, now: () => now(), dogn: () => F22.dogn, patina: () => F22.patina, pynt: () => F22.pynt ? DA.level().n : 0,   // 2.2 I3-I5
       // 2.2 I2
     onZone: id => openSection(id),

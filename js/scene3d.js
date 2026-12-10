@@ -559,7 +559,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   function roundedBoxGeo(w, h, d, r) {
     const key = [w, h, d, r].map(v => v.toFixed(3)).join();
     if (RB[key]) return RB[key];
-    const seg = 5, geo = new T.BoxGeometry(1, 1, 1, seg, seg, seg), pos = geo.attributes.position, nor = geo.attributes.normal;
+    const seg = 3, geo = new T.BoxGeometry(1, 1, 1, seg, seg, seg)   /* F22-YDELSE: 3 i stedet for 5 (ulige, så fladen forbliver flad): 108 i stedet for 300 trekanter pr. kasse; kanten er højst 5 cm */, pos = geo.attributes.position, nor = geo.attributes.normal;
     const inner = V3(w / 2 - r, h / 2 - r, d / 2 - r), p = V3(), n = V3(), hs = 0.5 / seg;
     for (let i = 0; i < pos.count; i++) {
       p.fromBufferAttribute(pos, i);
@@ -571,11 +571,13 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     return (RB[key] = geo);
   }
   const box = (w, h, d, mat, x, y, z) => { const mn = Math.min(w, h, d); return mesh(mn >= 0.05 ? roundedBoxGeo(w, h, d, Math.min(0.05, mn * 0.28)) : new T.BoxGeometry(w, h, d), mat, x, y, z); };
-  const cyl = (rt, rb, h, mat, x, y, z, seg = 28) => mesh(new T.CylinderGeometry(rt, rb, h, seg), mat, x, y, z);
-  const sph = (r, mat, x, y, z, ws = 24, hs = 16) => mesh(new T.SphereGeometry(r, ws, hs), mat, x, y, z);
-  const torus = (r, t, mat, x, y, z, rx = Math.PI / 2) => { const me = mesh(new T.TorusGeometry(r, t, 10, 32), mat, x, y, z); me.rotation.x = rx; return me; };
-  const lathe = (pts, mat, x = 0, y = 0, z = 0, seg = 36) => mesh(new T.LatheGeometry(pts.map(p => V2(p[0], p[1])), seg), mat, x, y, z);
-  function tube(points, r, mat, seg = 40) { const curve = new T.CatmullRomCurve3(points.map(p => V3(p[0], p[1], p[2]))); return mesh(new T.TubeGeometry(curve, seg, r, 12, false), mat); }
+  const cyl = (rt, rb, h, mat, x, y, z, seg = 20) => mesh(new T.CylinderGeometry(rt, rb, h, seg), mat, x, y, z);
+  const sph = (r, mat, x, y, z, ws = 16, hs = 12) => mesh(new T.SphereGeometry(r, ws, hs), mat, x, y, z);
+  const torus = (r, t, mat, x, y, z, rx = Math.PI / 2) => { const me = mesh(new T.TorusGeometry(r, t, 8, 24), mat, x, y, z); me.rotation.x = rx; return me; };
+  const lathe = (pts, mat, x = 0, y = 0, z = 0, seg = 28) => mesh(new T.LatheGeometry(pts.map(p => V2(p[0], p[1])), seg), mat, x, y, z);
+  function tube(points, r, mat, seg = 40) { const curve = new T.CatmullRomCurve3(points.map(p => V3(p[0], p[1], p[2]))); return mesh(new T.TubeGeometry(curve, seg, r, 8, false), mat); }
+  // F22-YDELSE: standardopløsningen ovenfor er sænket (cylinder 28->20, kugle 24x16->16x12, torus 10x32->8x24, drejet form 36->28, rør 12->8 sider).
+  // Afvigelsen fra den runde form er under 1 pixel ved normal zoom, men det sparer ca. 40 % af maskinernes trekanter.
   function smoothProfile(ctrl, n = 18) { const curve = new T.SplineCurve(ctrl.map(p => V2(p[0], p[1]))); return curve.getPoints(n).map(p => [Math.max(0.001, p.x), p.y]); }
   const plane = (w, h, mat, x = 0, y = 0, z = 0) => { const p = new T.Mesh(new T.PlaneGeometry(w, h), mat); p.position.set(x, y, z); p.receiveShadow = true; return p; };
   const blobMat = () => MAT.blob || (MAT.blob = new T.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
@@ -653,8 +655,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     if (CASKG) return CASKG;
     const body = new T.LatheGeometry(smoothProfile([[0.14, -0.25], [0.19, 0], [0.14, 0.25]], 10).map(p => V2(p[0], p[1])), 20).rotateX(Math.PI / 2);
     const head = mergeGeos([new T.CircleGeometry(0.14, 20).translate(0, 0, 0.251), new T.SphereGeometry(0.018, 6, 4).translate(0, 0.12, 0.25)]);
-    const hoop = mergeGeos([-0.16, 0, 0.16].map(zz => new T.TorusGeometry(0.17 + (zz ? -0.01 : 0.02), 0.013, 6, 28).translate(0, 0, zz)));
-    const ring = new T.TorusGeometry(0.17, 0.028, 8, 28).translate(0, 0, 0.27);
+    const hoop = mergeGeos([-0.16, 0, 0.16].map(zz => new T.TorusGeometry(0.17 + (zz ? -0.01 : 0.02), 0.013, 4, 20).translate(0, 0, zz)));
+    const ring = new T.TorusGeometry(0.17, 0.028, 6, 20).translate(0, 0, 0.27);   // F22-YDELSE: tynde bånd med færre segmenter (fadet: ca. 1.900 -> 1.000 trekanter)
     CASKG = { body, head, hoop, ring }; Object.values(CASKG).forEach(gg => { gg.userData.shared = true; });
     return CASKG;
   }
@@ -780,6 +782,137 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     }
   }
 
+  // F22-YDELSE: samlet tegning af maskinernes faste dele. Efter mergeStatic har hver maskine stadig 5-15 meshes (ét pr. materiale),
+  // men mange maskiner deler materialer (kobber, stål, træ ...). Her flettes de faste dele fra ALLE maskiner til én mesh pr. materiale
+  // i verdenskoordinater (ca. -130 draw calls i testspil=alt). Originalerne bliver i scenen på lag 5 (kameraet ser dem ikke, men
+  // tryk/raycast gør), så valg, flytning og alt andet virker som før. Ændrer en maskine sig (hop, hover, kører, skjult, flyttet,
+  // nyt materiale), vises dens egne dele igen i samme billede, og dens del af den samlede mesh foldes sammen til ingenting.
+  // Er den tilbage i ro på samme sted, går den ind i den samlede tegning igen. Nye/fjernede/flyttede maskiner: ny sammenfletning efter 1 sek. ro.
+  const SAMB = { roots: [], meshes: [], dirty: true, t: -1e9, on: true, ms: 0, sig: '' }, SAMB_LAG = 5, _sm = new T.Matrix4(), _sn = new T.Matrix3();
+  function sambClear() {
+    SAMB.roots.forEach(R => R.src.forEach(s => s.o.layers.set(0)));
+    SAMB.meshes.forEach(me => { if (me.parent) me.parent.remove(me); me.geometry.dispose(); });
+    SAMB.roots = []; SAMB.meshes = [];
+  }
+  const sambStill = (o, root) => { for (let p = o.parent; p && p !== root; p = p.parent) if (p.matrixAutoUpdate || p.userData.live || p.userData.keep || !p.visible) return false; return !!o.parent; };
+  function sambBuild() {
+    sambClear(); SAMB.dirty = false;
+    if (!SAMB.on || !groups.objs) return;
+    const t0 = performance.now(), buckets = new Map(), roots = [];
+    objById.forEach(g => {
+      if (!g.visible || g.userData.spawn !== undefined || g.parent !== groups.objs) return;
+      g.updateMatrixWorld(true);
+      const src = [];
+      g.traverse(o => {
+        if (!o.isMesh || !o.userData.bk || o.isInstancedMesh || o.isSkinnedMesh || !o.visible || o.layers.mask !== 1 || o.renderOrder) return;
+        const mt = o.material, geo = o.geometry;
+        if (!mt || Array.isArray(mt) || mt.transparent || mt.vertexColors || (mt.userData.enh && mt.userData.enh.sway) || o.onBeforeRender !== T.Object3D.prototype.onBeforeRender) return;
+        if (geo.index || !geo.attributes.normal || !geo.attributes.uv || geo.attributes.position.itemSize !== 3 || geo.attributes.position.isInterleavedBufferAttribute || geo.morphAttributes.position || !sambStill(o, g)) return;
+        const k = mt.uuid + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '');
+        let b = buckets.get(k); if (!b) buckets.set(k, b = { mt, cast: o.castShadow, recv: o.receiveShadow, list: [], n: 0 });
+        const sr = { o, mt, cast: o.castShadow, b, off: 0, cnt: geo.attributes.position.count };
+        b.list.push(sr); src.push(sr);
+      });
+      if (src.length) roots.push({ g, m: new T.Matrix4().compose(g.position, g.quaternion, g.scale), src, on: true });
+    });
+    buckets.forEach(b => {
+      if (b.list.length < 2) { b.skip = true; return; }   // kun ét sted: ingen gevinst
+      b.list.forEach(sr => { sr.off = b.n; b.n += sr.cnt; });
+      const pos = new Float32Array(b.n * 3), nor = new Float32Array(b.n * 3), uv = new Float32Array(b.n * 2);
+      b.list.forEach(sr => {
+        const ga = sr.o.geometry.attributes, A = ga.position.array, N = ga.normal.array, e = sr.o.matrixWorld.elements, ne = _sn.getNormalMatrix(sr.o.matrixWorld).elements;
+        let k = sr.off * 3;
+        for (let i = 0; i < sr.cnt * 3; i += 3) {
+          const x = A[i], y = A[i + 1], z = A[i + 2], nx = N[i], ny = N[i + 1], nz = N[i + 2];
+          pos[k] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[k + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[k + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+          const ax = ne[0] * nx + ne[3] * ny + ne[6] * nz, ay = ne[1] * nx + ne[4] * ny + ne[7] * nz, az = ne[2] * nx + ne[5] * ny + ne[8] * nz, l = Math.hypot(ax, ay, az) || 1;
+          nor[k] = ax / l; nor[k + 1] = ay / l; nor[k + 2] = az / l; k += 3;
+        }
+        if (ga.uv.itemSize === 2 && ga.uv.array.length >= sr.cnt * 2) uv.set(ga.uv.array.subarray(0, sr.cnt * 2), sr.off * 2);
+      });
+      const geo = new T.BufferGeometry(); geo.setAttribute('position', new T.BufferAttribute(pos, 3)); geo.setAttribute('normal', new T.BufferAttribute(nor, 3)); geo.setAttribute('uv', new T.BufferAttribute(uv, 2));
+      geo.computeBoundingSphere(); geo.computeBoundingBox(); b.orig = pos.slice(); b.geo = geo;
+      const me = new T.Mesh(geo, b.mt); me.castShadow = b.cast; me.receiveShadow = b.recv; me.matrixAutoUpdate = false; me.raycast = () => {}; me.userData.samb = true;
+      groups.samb.add(me); SAMB.meshes.push(me);
+    });
+    roots.forEach(R => { R.src = R.src.filter(sr => !sr.b.skip); if (!R.src.length) return; R.src.forEach(sr => sr.o.layers.set(SAMB_LAG)); SAMB.roots.push(R); });
+    SAMB.ms = Math.round(performance.now() - t0);
+  }
+  function sambSet(R, on) {
+    R.on = on;
+    R.src.forEach(sr => {
+      sr.o.layers.set(on ? SAMB_LAG : 0);
+      const P = sr.b.geo.attributes.position, a = sr.off * 3, z = a + sr.cnt * 3;
+      if (on) P.array.set(sr.b.orig.subarray(a, z), a); else P.array.fill(0, a, z);   // sammenfoldet: trekanter uden areal tegnes ikke
+      P.needsUpdate = true;
+    });
+  }
+  // Kaldes lige før renderer.render (efter alle animationer har sat skala/position), så der aldrig er et billede uden maskinen
+  function sambTick(now) {
+    if (!groups.samb) return;
+    if (groups.inited) {   // maskinsættet ændret (ny, fjernet, flyttet, ombygget)?
+      let sig = ''; objById.forEach((g, uid) => { sig += uid + ':' + g.userData.key + ':' + g.userData.msig + ';'; });
+      if (sig !== SAMB.sig) { SAMB.sig = sig; SAMB.dirty = true; SAMB.t = now; }
+    }
+    for (const R of SAMB.roots) {
+      const g = R.g; let ok = g.parent === groups.objs && g.visible && groups.objs.visible && _sm.compose(g.position, g.quaternion, g.scale).equals(R.m);
+      if (ok) for (const sr of R.src) {
+        const o = sr.o;
+        if (o.material !== sr.mt || o.castShadow !== sr.cast || !sambStill(o, g)) { ok = false; if (!SAMB.dirty) { SAMB.dirty = true; SAMB.t = now; } break; }
+        if (!o.visible) { ok = false; break; }
+      }
+      if (ok !== R.on) sambSet(R, ok);
+    }
+    if (SAMB.dirty && now - SAMB.t > 1000) { let spawn = false; objById.forEach(g => { if (g.userData.spawn !== undefined) spawn = true; }); if (!spawn) sambBuild(); }
+  }
+
+  // F22-YDELSE: figurernes og dyrenes bløde kontaktskygger (blob) og lampernes gule glød (additive sprites) tegnes som 2 instans-meshes
+  // i stedet for én mesh/sprite hver (ca. -70 draw calls). Originalerne bliver, hvor de er (lag 6: kameraet og tryk ser dem ikke),
+  // og deres placering, størrelse, farve og synlighed kopieres i hvert billede, så alt bevæger sig som før.
+  // Glød: farve i instansfarven, gennemsigtighed i en egen attribut (alfa), så blandingen er præcis som spritens. Kontaktskygger: samme farve, så rækkefølgen er ligegyldig.
+  const INSTG = { bl: [], gl: [], n: 0, on: true, blM: null, glM: null }, INST_LAG = 6, _ic = new T.Color(), _im = new T.Matrix4(), _is = new T.Matrix4();
+  function instIm(geo, mat, n, ro) { const im = new T.InstancedMesh(geo, mat, n); im.instanceMatrix.setUsage(T.DynamicDrawUsage); im.setColorAt(0, _ic.set(1, 1, 1)); im.count = 0; im.frustumCulled = false; im.castShadow = im.receiveShadow = false; im.raycast = () => {}; im.renderOrder = ro; im.userData.keep = true; return im; }
+  function instGrow(key, need) {
+    const old = INSTG[key]; if (old && old.instanceMatrix.count >= need) return old;
+    const cap = Math.max(64, Math.ceil(need * 1.5));
+    let im;
+    if (key === 'blM') im = instIm(SHARED.unitPlane || (SHARED.unitPlane = Object.assign(new T.PlaneGeometry(1, 1), { userData: { shared: true } })), blobMat(), cap, 1);
+    else {
+      if (!MAT.glowInst) {
+        MAT.glowInst = new T.MeshBasicMaterial({ map: dotTex(), transparent: true, depthWrite: false, blending: T.AdditiveBlending });
+        MAT.glowInst.onBeforeCompile = sh => { sh.vertexShader = sh.vertexShader.replace('#include <project_vertex>', `vec4 mvPosition = modelViewMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+          mvPosition.xy += transformed.xy * vec2(length(instanceMatrix[0].xyz), length(instanceMatrix[1].xyz));
+          gl_Position = projectionMatrix * mvPosition; vOp = iOp;`).replace('void main() {', 'attribute float iOp; varying float vOp;\nvoid main() {');
+          sh.fragmentShader = sh.fragmentShader.replace('void main() {', 'varying float vOp;\nvoid main() {').replace('#include <color_fragment>', '#include <color_fragment>\n  diffuseColor.a *= vOp;'); };   // som en sprite: altid vendt mod kameraet; gennemsigtighed i alfa (før farverum), præcis som en sprite
+      }
+      const gg = new T.PlaneGeometry(1, 1); gg.setAttribute('iOp', new T.InstancedBufferAttribute(new Float32Array(cap), 1).setUsage(T.DynamicDrawUsage));
+      im = instIm(gg, MAT.glowInst, cap, 0);
+    }
+    if (old) { old.parent && old.parent.remove(old); if (key === 'glM') old.geometry.dispose(); old.dispose(); }
+    groups.samb.add(im); INSTG[key] = im; return im;
+  }
+  const instLive = o => { for (let p = o; p; p = p.parent) { if (!p.visible) return false; if (p === scene) return true; } return false; };
+  function instScan() {
+    const bl = [], gl = [], dt = dotTex(), bm = blobMat();
+    [groups.people, groups.critters].forEach(G => G && G.traverse(o => { if (o.userData.blob && o.isMesh && !o.isInstancedMesh && o.material === bm && o.geometry.type === 'PlaneGeometry' && (o.layers.mask === 1 || o.layers.mask === 1 << INST_LAG)) bl.push(o); }));
+    [groups.zones, groups.static, groups.brand, groups.park].forEach(G => G && G.traverse(o => { const mt = o.material;
+      if (o.isSprite && mt.map === dt && mt.blending === T.AdditiveBlending && !mt.depthWrite && mt.depthTest && !mt.rotation && o.center.x === 0.5 && o.center.y === 0.5 && !o.renderOrder && mt.sizeAttenuation && (o.layers.mask === 1 || o.layers.mask === 1 << INST_LAG)) gl.push(o); }));
+    INSTG.bl.forEach(o => { if (!bl.includes(o)) o.layers.set(0); }); INSTG.gl.forEach(o => { if (!gl.includes(o)) o.layers.set(0); });
+    bl.forEach(o => o.layers.set(INST_LAG)); gl.forEach(o => o.layers.set(INST_LAG));
+    INSTG.bl = bl; INSTG.gl = gl;
+  }
+  function instTick() {
+    if (!groups.samb) return;
+    if (!INSTG.on) { if (INSTG.bl.length || INSTG.gl.length) { INSTG.bl.concat(INSTG.gl).forEach(o => o.layers.set(0)); INSTG.bl = []; INSTG.gl = []; } if (INSTG.blM) INSTG.blM.count = 0; if (INSTG.glM) INSTG.glM.count = 0; return; }
+    if (INSTG.n++ % 30 === 0) instScan();
+    const B = instGrow('blM', INSTG.bl.length); let k = 0;
+    INSTG.bl.forEach(o => { if (!instLive(o)) return; o.updateWorldMatrix(true, false); const P = o.geometry.parameters; B.setMatrixAt(k++, _im.multiplyMatrices(o.matrixWorld, _is.makeScale(P.width, P.height, 1))); });
+    B.count = k; B.instanceMatrix.needsUpdate = true;
+    const G = instGrow('glM', INSTG.gl.length); k = 0;
+    INSTG.gl.forEach(o => { const mt = o.material; if (!mt.visible || mt.opacity <= 0 || !instLive(o)) return; o.updateWorldMatrix(true, false); G.setMatrixAt(k, o.matrixWorld); G.setColorAt(k, mt.color); G.geometry.attributes.iOp.array[k] = mt.opacity; k++; });
+    G.count = k; G.instanceMatrix.needsUpdate = true; if (G.instanceColor) G.instanceColor.needsUpdate = true; G.geometry.attributes.iOp.needsUpdate = true;
+  }
+
   // Damp: puljer af bløde sprites, der stiger op
   function steamEmitter(parent, x, y, z, scale = 1, color = 0xffffff) {
     const mat = new T.SpriteMaterial({ map: puffTex(), color, transparent: true, opacity: 0, depthWrite: false });
@@ -874,7 +1007,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   }
 
   const MODELS = {
-    silo(g) {
+    silo(g, api) {
+      flSilo(g, api);   // F22-LIV
       [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]].forEach(([x, z]) => g.add(cyl(0.04, 0.045, 0.95, m.steelD(), x, 0.47, z, 10)));
       g.add(lathe([[0.07, 0.72], [0.41, 1.22]], m.steel(), 0, 0));
       g.add(cyl(0.41, 0.41, 1.9, std('siloW', { color: 0xf3f0ea, metalness: 0.3, roughness: 0.45 }), 0, 2.17));
@@ -994,7 +1128,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
       g.add(crate);
       api.tick((t, busy, dt) => { if (!busy) return; bx.forEach((x, i) => { bx[i] = x + dt * 0.35 > 0.82 ? x + dt * 0.35 - 1.64 : x + dt * 0.35; }); putBottles(); });
     },
-    lab(g) {
+    lab(g, api) {
+      flLab(g, api);   // F22-LIV
       g.add(box(0.8, 0.06, 0.56, m.wood(), 0, 0.68, 0));
       [[-0.34, -0.22], [0.34, -0.22], [-0.34, 0.22], [0.34, 0.22]].forEach(([x, z]) => g.add(box(0.05, 0.66, 0.05, m.woodD(), x, 0.33, z)));
       g.add(box(0.72, 0.03, 0.48, m.woodD(), 0, 0.22, 0));
@@ -1029,7 +1164,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
       const steam = steamEmitter(g, 0, s.top + 0.25, 0, 0.7), glow = heatGlow(s.heat), bob = glasBobler(g, ...s.port), lys = glasBoelge(g, [[s.port[0], s.port[1], s.port[2] - 0.006, 0]], s.port[3] * 0.95);   // 2.2 YD: skueglasset gløder og bobler
       api.tick((t, busy) => { steam(t, busy); glow(t, busy); bob(t, busy); lys(t, busy); });
     },
-    safe(g) {
+    safe(g, api) {
+      flSafe(g, api);   // F22-LIV
       g.add(cyl(0.23, 0.23, 1.5, m.copper(), -0.55, 0.8));
       g.add(sph(0.23, m.copper(), -0.55, 1.55, 0));
       [0.4, 0.9, 1.3].forEach(y => g.add(torus(0.235, 0.02, m.copperD(), -0.55, y, 0)));
@@ -1041,7 +1177,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
       g.add(box(0.12, 0.12, 0.05, std('lock', { color: 0x2b3a55, roughness: 0.4, metalness: 0.4 }), 0.35, 0.96, 0.2));
       g.add(sph(0.04, m.red(), 0.35, 0.96, 0.23, 10, 8));
     },
-    melassetank(g) {
+    melassetank(g, api) {
+      flMelasse(g, api);   // F22-LIV
       g.add(cyl(0.38, 0.38, 1.3, m.molasses(), 0, 0.75));
       const cap = sph(0.38, m.molasses(), 0, 1.4, 0); cap.scale.y = 0.35; g.add(cap);
       [0.35, 0.8, 1.25].forEach(y => g.add(torus(0.385, 0.022, m.steelD(), 0, y, 0)));
@@ -1805,7 +1942,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     g.add(cyl(0.07 * s, 0.11 * s, 0.6 * s, L('trunk'), 0, 0.3 * s, 0, 8));
     const mats = [L('leaf1'), L('leaf2'), L('leaf3')];
     [[0, 0.86, 0, 0.44], [-0.27, 0.72, 0.08, 0.3], [0.27, 0.74, -0.04, 0.32], [0.05, 0.72, 0.28, 0.3], [-0.05, 0.76, -0.26, 0.3], [0.02, 1.14, 0.02, 0.3]]
-      .forEach(([x, y, z, r], i) => g.add(sph(r * s, mats[(i + seed) % 3], x * s, y * s, z * s, 12, 8)));
+      .forEach(([x, y, z, r], i) => g.add(sph(r * s, mats[(i + seed) % 3], x * s, y * s, z * s, 10, 7)));   // F22-YDELSE: 10x7 (før 12x8)
     if (seed % 3 === 0) for (let k = 0; k < 6; k++) { const a = k * 1.1 + seed, y = 0.75 + (k % 3) * 0.13; g.add(sph(0.045 * s, out ? mo('red') : m.red(), Math.cos(a) * 0.43 * s, y * s, Math.sin(a) * 0.43 * s, 8, 6)); }
     return g;
   }
@@ -1855,12 +1992,12 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     });
     }
     // græstotter og blomster på gårdspladsen (instanser = 1 draw call)
-    const tuftGeo = new T.ConeGeometry(0.05, 0.18, 5); tuftGeo.translate(0, 0.09, 0);
+    const tuftGeo = new T.ConeGeometry(0.05, 0.18, 4);   /* F22-YDELSE: 4 sider (græstot på få pixels) */ tuftGeo.translate(0, 0.09, 0);
     const tufts = new T.InstancedMesh(tuftGeo, std('tuft', { color: 0x58983a, roughness: 0.9 }, { ao: false, macro: true, sway: [0.03, 0.0, 0.18] }), 520);
     let n = 0;
     for (let i = 0; i < 3000 && n < 520; i++) { const x = (rand() - .5) * COLS, z = (rand() - .5) * ROWS; if (inZone(x, z) || onPath(x, z)) continue; tufts.setMatrixAt(n++, new T.Matrix4().compose(V3(x, 0, z), new T.Quaternion().setFromAxisAngle(V3(0, 1, 0), rand() * 6), V3(1, 0.6 + rand(), 1))); }
     tufts.count = n; tufts.castShadow = false; S.add(tufts);
-    const fl = new T.InstancedMesh(new T.SphereGeometry(0.045, 8, 6), std('flower', { color: 0xffffff, roughness: 0.6 }, { ao: false }), 220);
+    const fl = new T.InstancedMesh(new T.SphereGeometry(0.045, 5, 4), std('flower', { color: 0xffffff, roughness: 0.6 }, { ao: false }), 220);
     const fcols = [0xffffff, 0xffd84a, 0xff8fb0, 0xc59bff, 0xff6b5a];
     n = 0;
     for (let i = 0; i < 2500 && n < 220; i++) { const x = (rand() - .5) * COLS, z = (rand() - .5) * ROWS; if (inZone(x, z) || onPath(x, z)) continue; fl.setMatrixAt(n, new T.Matrix4().makeTranslation(x, 0.07, z)); fl.setColorAt(n, new T.Color(fcols[n % 5])); n++; }
@@ -1902,10 +2039,10 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     // bygmarker (kornet bølger i vinden)
     FIELDS.forEach(([fx, fz, w, d]) => {
       const gnd = plane(w, d, gm(repTex(fieldTex(), w / 1.2, d / 1.2)), fx, -0.605, fz); gnd.rotation.x = -Math.PI / 2; S.add(gnd);
-      const geo = new T.ConeGeometry(0.045, 0.5, 5); geo.translate(0, 0.25, 0);
+      const geo = new T.ConeGeometry(0.045, 0.5, 4, 1, true); geo.translate(0, 0.25, 0);   /* F22-YDELSE: bygstrå uden bund (ses aldrig), 4 sider */
       const cnt = Math.floor(w * d * 14);
       const im = new T.InstancedMesh(geo, std('barley', { color: 0xe7c35a, roughness: 0.85 }, { ao: false, sway: [0.09, 0.0, 0.5] }), cnt);
-      const ears = new T.InstancedMesh(new T.SphereGeometry(0.05, 6, 5), std('ear', { color: 0xf2d27a, roughness: 0.8 }, { ao: false, sway: [0.09, -1, -0.9] }), cnt);
+      const ears = new T.InstancedMesh(new T.SphereGeometry(0.05, 5, 3), std('ear', { color: 0xf2d27a, roughness: 0.8 }, { ao: false, sway: [0.09, -1, -0.9] }), cnt);
       for (let i = 0; i < cnt; i++) {
         const x = fx - w / 2 + 0.15 + rand() * (w - 0.3), z = fz - d / 2 + 0.1 + Math.floor(rand() * (d / 0.22)) * 0.22 + (rand() - .5) * 0.05, s = 0.8 + rand() * 0.45;
         im.setMatrixAt(i, new T.Matrix4().compose(V3(x, -0.6, z), new T.Quaternion(), V3(1, s, 1)));
@@ -2640,7 +2777,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
           path.add(new T.QuadraticBezierCurve3(a, p.clone(), b)); cur = b;
         }
         const len = path.getLength(); if (len < 0.05) return;
-        const tg = new T.Mesh(new T.TubeGeometry(path, Math.min(160, Math.max(8, Math.round(len * 10))), r, 10, false), mat); tg.castShadow = true; tg.receiveShadow = true; P3.add(tg);
+        // F22-YDELSE: lige stræk får 1 segment, kun hjørnerne 6, og 8 sider (før: 10 segmenter pr. meter over hele røret og 10 sider). Samme form, ca. 1/5 af trekanterne
+        const tg = new T.Mesh(mergeGeos(path.curves.map(cv => new T.TubeGeometry(cv, cv.isLineCurve3 ? 1 : 6, r, 8, false))), mat); tg.castShadow = true; tg.receiveShadow = true; P3.add(tg);
       };
       const flange = (p, dir, r) => { const f = add(G_.fl, flM, p.x, p.y, p.z, r * 1.7, 0.035, r * 1.7); orient(f, dir); const f2 = add(G_.fl, flM, p.x, p.y, p.z, r * 1.7, 0.035, r * 1.7); orient(f2, dir); f2.position.addScaledVector(dir.clone().normalize(), 0.05); };
       const hotT = new Set(['washstill', 'spiritstill', 'urtkedel', 'dampkedel']);
@@ -2882,6 +3020,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     rebuildObjBlobs();
     buildOcc();
     rebuildWallFlowers();
+    fyldSync();   // F22-LIV: pynt langs væggene
   }
 
   // Maskinernes bløde kontaktskygger (blob) tegnes som ÉN instans-mesh i stedet for én mesh pr. maskine (3D-grafikeren 4: -40 draw calls)
@@ -2909,8 +3048,8 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     const sig = JSON.stringify([groups.zoneSig, bridge.objs().map(o => [o.c, o.r, o.type, o.rot || 0]), doors.map(d => d.out)]);
     if (sig === wallFlowerSig) return; wallFlowerSig = sig;
     if (!wallFlowers) {
-      const leaf = new T.InstancedMesh(new T.SphereGeometry(0.075, 8, 5), std('wfLeaf', { color: 0x4f8f36, roughness: 0.9 }, { ao: false, sway: [0.015, 0.0, 0.2] }), 900);
-      const fl = new T.InstancedMesh(new T.SphereGeometry(0.034, 6, 5), std('flower', { color: 0xffffff, roughness: 0.6 }, { ao: false }), 900);
+      const leaf = new T.InstancedMesh(new T.SphereGeometry(0.075, 6, 4), std('wfLeaf', { color: 0x4f8f36, roughness: 0.9 }, { ao: false, sway: [0.015, 0.0, 0.2] }), 900);
+      const fl = new T.InstancedMesh(new T.SphereGeometry(0.034, 5, 3), std('flower', { color: 0xffffff, roughness: 0.6 }, { ao: false }), 900);
       [leaf, fl].forEach(im => { im.castShadow = false; im.receiveShadow = true; groups.static.add(im); });
       wallFlowers = { leaf, fl };
     }
@@ -3019,6 +3158,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     // Dine medarbejdere går rundt i den bygning, de arbejder i. Gæsterne går fra porten til smagehuset, butikken og ud igen.
     const staff = bridge.staff ? bridge.staff().filter(st => built.includes(st.zone)) : [];
     const guideWanted = visitors > 0 && bridge.objs().some(o => TASTE_AT.includes(o.type) && bridge.zoneAt(o.c, o.r) === 'smagehus');   // F7b: guide i smagerummet
+    staff.forEach(st => { const p = people.find(q => q.staffId === st.id); if (p && p.zone !== st.zone) { p.zone = st.zone; p.path = []; p.wait = 0; p.face = null; p.fetch = null; setCarry(p, ''); if (p.post) { p.post = null; p.g.position.x = wx(p.c) + 0.5; p.g.position.z = wz(p.r) + 0.5; } } });   // F22-LIV: ny arbejdsplads: figuren går derhen (forsvinder ikke)
     for (let i = people.length - 1; i >= 0; i--) { const p = people[i]; if (!p.visitor && !(p.guide && guideWanted) && !staff.some(st => st.id === p.staffId && st.zone === p.zone)) { groups.people.remove(p.g); people.splice(i, 1); } }
     staff.forEach(st => { if (!people.some(p => p.staffId === st.id)) spawnPerson(false, st); });
     if (guideWanted && !people.some(p => p.guide)) { spawnPerson(false); const gp = people[people.length - 1]; gp.guide = true; gp.zone = 'smagehus'; gp.working = false; }
@@ -4339,6 +4479,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     if (wr !== wallRot) { wallRot = wr; updateWalls(); }   // væggene skifter, når drejningen er halvvejs
   }
   const ray = new T.Raycaster(), ndc = new T.Vector2(), ground = new T.Plane(V3(0, 1, 0), 0);
+  ray.layers.enable(5);   // F22-YDELSE: maskinernes dele på lag 5 (SAMB) kan stadig trykkes på
   function setNdc(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); }
   function groundAtScreen(x, y) { return groundHit({ clientX: x, clientY: y }, 0); }
   function groundHit(e, y = 0) { setNdc(e); ground.constant = -y; const p = new T.Vector3(); return ray.ray.intersectPlane(ground, p) ? p : null; }
@@ -4428,10 +4569,11 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     const p = pickAt(e);
     const g = p && p.obj ? p.obj : null;
     if (g !== hovered) { if (hovered) hovered.userData.hover = false; hovered = g; if (g) g.userData.hover = true; }
-    renderer.domElement.style.cursor = g || (p && p.sec) || kobbiHit(e) ? 'pointer' : 'grab';
+    renderer.domElement.style.cursor = g || (p && p.sec) || kobbiHit(e) || (bridge.onPerson && flPersonHit(e) != null) ? 'pointer' : 'grab';
   }
   function tap(e) {
     if (bridge.isPlacing()) { const [c, r] = tileAt(e); if (c !== null) bridge.onTile(c, r, true); return; }
+    if (!bridge.isEditing() && bridge.onPerson) { const sid = flPersonHit(e); if (sid != null) { bridge.onPerson(sid); return; } }   // F22-LIV: tryk på en ansat åbner kortet
     if (!bridge.isEditing() && mktHit(e)) { mktTap(); return; }   // F22-MARK3D: tryk på flaget viser kendskabet
     if (!bridge.isEditing() && bridge.onKobbi && kobbiHit(e)) { if (!reducedMotion()) KB.wave = clock.getElapsedTime(); bridge.onKobbi(); return; }   // 2.2 H2
     const p = pickAt(e);
@@ -5012,6 +5154,213 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
   }
   const mkIcM = ic => MK.icM[ic] || (MK.icM[ic] = new T.SpriteMaterial({ map: emojiTex(ic), depthTest: false, transparent: true }));
 
+  // ------------------------------------------------------------------ F22-LIV: rollemærker, tryk på ansatte, liv i maskinerne og pynt i rummene
+  // Alt her er kun visning. Rollemærkerne er én instans-mesh (1 draw call) med et ikonark; pynten er én instans-mesh pr. slags.
+  const FL = { badge: null, atlas: null, idx: {}, poll: 0, info: new Map(), bm: new Map(), sig: null, grp: null, tb: null };
+  const FL_IC = ['🍺', '⚗️', '🌴', '🛢️', '🥂', '📣', '🛍️', '🍸', '🕯️', '👷'];
+  function flAtlas() {
+    if (FL.atlas) return FL.atlas;
+    FL.atlas = canvasTex(512, 512, g => {
+      FL_IC.forEach((ic, i) => {
+        const x = (i % 4) * 128 + 64, y = Math.floor(i / 4) * 128 + 64; FL.idx[ic] = i;
+        g.beginPath(); g.arc(x, y, 54, 0, Math.PI * 2); g.fillStyle = '#fff8e8'; g.fill(); g.lineWidth = 7; g.strokeStyle = '#7a4a26'; g.stroke();
+        g.font = '62px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#3a2410'; g.fillText(ic, x, y + 4);
+      });
+    });
+    return FL.atlas;
+  }
+  function flBadgeMesh() {
+    if (FL.badge) return FL.badge;
+    const geo = new T.PlaneGeometry(1, 1), N = 24;
+    const tile = new T.InstancedBufferAttribute(new Float32Array(N * 2), 2); geo.setAttribute('aTile', tile);
+    const mat = new T.MeshBasicMaterial({ map: flAtlas(), transparent: true, depthTest: false, depthWrite: false, fog: false, toneMapped: false });
+    mat.onBeforeCompile = sh => {
+      sh.vertexShader = 'attribute vec2 aTile;\n' + sh.vertexShader.replace('#include <uv_vertex>', '#include <uv_vertex>\n#ifdef USE_MAP\nvMapUv = vMapUv * 0.25 + aTile;\n#endif');
+    };
+    const im = new T.InstancedMesh(geo, mat, N); im.count = 0; im.frustumCulled = false; im.renderOrder = 11; im.castShadow = false; im.userData.keep = true;
+    scene.add(im); FL.badge = im; return im;
+  }
+  // tryk på en ansat (ikke gæster): nærmeste figur inden for figurens omrids på skærmen
+  function flPersonHit(e) {
+    if (!camera || !container) return null;
+    const rc = renderer.domElement.getBoundingClientRect(), mx = e.clientX - rc.left, my = e.clientY - rc.top;
+    let best = null;
+    people.forEach(p => {
+      if (p.staffId == null || !p.g.visible) return;
+      const P = p.g.position, f = wishScreen(P.x, P.y, P.z), h = wishScreen(P.x, P.y + 1.3, P.z), hp = Math.max(24, f[1] - h[1]), w = Math.max(16, hp * 0.3);
+      const dx = Math.abs(mx - f[0]), d = dx / w;
+      if (dx < w && my < f[1] + 8 && my > h[1] - 6 && (!best || d < best.d)) best = { d, id: p.staffId };
+    });
+    return best ? best.id : null;
+  }
+  // hvilke maskintyper kører lige nu (genberegnes kun, når badges skifter)
+  const FLB = { ref: null, types: new Set() };
+  function flBusy(types) {
+    if (FLB.ref !== busySet) { FLB.ref = busySet; FLB.types = new Set(); if (busySet.size && bridge) bridge.objs().forEach(o => { if (busySet.has(o.uid)) FLB.types.add(o.type); }); }
+    return types.some(x => FLB.types.has(x));
+  }
+  const FLG = {};
+  function flInst(parent, geo, mat, n) { const im = new T.InstancedMesh(geo, mat, n); im.castShadow = false; im.userData.keep = true; im.userData.live = true; im.userData.fl = true; im.frustumCulled = false; im.visible = false; parent.add(im); return im; }
+  // spirit safe: spritstråle i begge glas, farven skifter hoved → hjerte → hale
+  function flSafe(g, api) {
+    const geo = FLG.stream || (FLG.stream = Object.assign(new T.CylinderGeometry(0.012, 0.012, 1, 6), { userData: { shared: true } }));
+    const mat = FLG.streamM || (FLG.streamM = new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.85 }));
+    const im = flInst(g, geo, mat, 4), m4 = new T.Matrix4(), col = new T.Color(), CC = [0xdff4ff, 0xffc844, 0xc98a3a];
+    api.tick((t, busy) => {
+      const on = busy || flBusy(['spiritstill', 'washstill']); im.visible = on; if (!on) return;
+      const still = reducedMotion(), ph = Math.floor(t / 6) % 3;
+      [0.2, 0.52].forEach((x, i) => {
+        const k = still ? 1 : 0.85 + Math.sin(t * 13 + i * 2) * 0.15;
+        m4.makeScale(k, 0.2, k).setPosition(x, 0.75, 0.13); im.setMatrixAt(i * 2, m4); im.setColorAt(i * 2, col.setHex(CC[(ph + i) % 3]));
+        const gy = still ? 0.58 : 0.57 + ((t * 0.9 + i * 0.5) % 1) * 0.04;   // glimt i opsamlingsglasset
+        m4.makeScale(3.6, 0.05, 3.6).setPosition(x, gy, 0.1); im.setMatrixAt(i * 2 + 1, m4); im.setColorAt(i * 2 + 1, col.setHex(0xfff3c0));
+      });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+    });
+  }
+  // laboratoriet: kolben bobler, LED-glimt og laboranten står ved bordet, mens en prøve analyseres
+  function flLab(g, api) {
+    const bub = bubbleEmitter(g, 0.92, 0.03, 0.15, 0.05, 0.6); g.children[g.children.length - 1].userData.fl = true;
+    const ledM = FLG.led || (FLG.led = new T.MeshBasicMaterial({ color: 0x7dff8a }));
+    const led = mesh(FLG.ledG || (FLG.ledG = Object.assign(new T.SphereGeometry(0.022, 8, 6), { userData: { shared: true } })), ledM, 0.26, 0.8, -0.085); led.userData.keep = true; led.userData.live = true; led.userData.fl = true; led.visible = false; g.add(led);
+    let lab = null;
+    api.tick((t, busy, dt) => {
+      bub(t, busy); led.visible = busy && (reducedMotion() || Math.sin(t * 6) > -0.3);
+      if (busy && !lab && kReady) { lab = kPerson(false, 1); if (lab) { lab.userData.keep = true; lab.userData.live = true; lab.position.set(0, 0, 0.62); lab.rotation.y = Math.PI; lab.traverse(o => { o.userData.keep = true; }); lab.userData.fl = true; g.add(lab); } }
+      if (lab) { lab.visible = busy; if (busy) { kPlay(lab.userData, lab.userData.acts['interact-right'] && !reducedMotion() ? 'interact-right' : 'idle'); lab.userData.mixer.update(dt); } }
+    });
+  }
+  // silo: maltkorn løber ned ad sneglen, og lidt støv, når der males eller fyldes
+  function flSilo(g, api) {
+    const geo = FLG.korn || (FLG.korn = Object.assign(new T.BoxGeometry(0.05, 0.035, 0.05), { userData: { shared: true } }));
+    const im = flInst(g, geo, std('grain', { color: 0xe8bb60, roughness: 0.8 }), 9), m4 = new T.Matrix4();
+    const A = [0, 0.7, 0], B = [0, 0.45, 0], C = [0.4, 0.3, 0.1];
+    api.tick((t, busy) => {
+      const on = busy || flBusy(['molle']); im.visible = on; if (!on) return;
+      const still = reducedMotion();
+      for (let i = 0; i < 9; i++) {
+        const u = still ? i / 9 : (t * 0.6 + i / 9) % 1;
+        let x, y, z; if (u < 0.4) { const k = u / 0.4; x = A[0]; y = A[1] + (B[1] - A[1]) * k; z = A[2]; } else { const k = (u - 0.4) / 0.6; x = B[0] + (C[0] - B[0]) * k; y = B[1] + (C[1] - B[1]) * k; z = B[2] + (C[2] - B[2]) * k; }
+        const s = i % 3 === 0 ? 0.55 : 1, ry = still ? i : t * 4 + i;
+        m4.makeRotationY(ry).scale(V3(s, s, s)).setPosition(x + 0.07, y + 0.05, z + 0.07); im.setMatrixAt(i, m4);
+      }
+      im.instanceMatrix.needsUpdate = true;
+    });
+  }
+  // melassetanken: tyk melasse drypper fra røret, mens romkarret gærer
+  function flMelasse(g, api) {
+    const geo = FLG.drop || (FLG.drop = Object.assign(new T.SphereGeometry(0.04, 8, 6), { userData: { shared: true } }));
+    const im = flInst(g, geo, m.molasses(), 3), m4 = new T.Matrix4();
+    api.tick((t, busy) => {
+      const on = busy || flBusy(['romkar']); im.visible = on; if (!on) return;
+      const still = reducedMotion();
+      for (let i = 0; i < 3; i++) { const u = still ? (i + 0.5) / 3 : (t * 0.18 + i / 3) % 1, a = 0.62 + i * 0.05, rr = 0.385 + 0.02; m4.makeScale(0.8, 1.5 + u * 0.6, 0.8).setPosition(Math.cos(a) * rr, 1.42 - u * 1.25, Math.sin(a) * rr); im.setMatrixAt(i, m4); }
+      im.instanceMatrix.needsUpdate = true;
+    });
+  }
+
+  // ---- pynt langs væggene og i hjørnerne (vokser med bygningens niveau)
+  function flGeo(parts) {
+    const gs = parts.map(([geo, hex]) => { const g2 = geo.index ? geo.toNonIndexed() : geo, n = g2.attributes.position.count, a = new Float32Array(n * 3), c = new T.Color(hex); for (let i = 0; i < n; i++) { a[i * 3] = c.r; a[i * 3 + 1] = c.g; a[i * 3 + 2] = c.b; } g2.setAttribute('color', new T.BufferAttribute(a, 3)); return g2; });
+    const out = new T.BufferGeometry();
+    [['position', 3], ['normal', 3], ['uv', 2], ['color', 3]].forEach(([nm, k]) => { const arr = new Float32Array(gs.reduce((s, gg) => s + gg.attributes[nm].array.length, 0)); let off = 0; gs.forEach(gg => { arr.set(gg.attributes[nm].array, off); off += gg.attributes[nm].array.length; }); out.setAttribute(nm, new T.BufferAttribute(arr, k)); });
+    out.computeBoundingSphere(); out.userData.shared = true; return out;
+  }
+  const FL_B = (w, h, d, x, y, z) => new T.BoxGeometry(w, h, d).translate(x, y, z);
+  const FL_C = (rt, rb, h, x, y, z, s = 10) => new T.CylinderGeometry(rt, rb, h, s).translate(x, y, z);
+  const FL_S = (r, x, y, z, sy = 1) => new T.SphereGeometry(r, 8, 6).scale(1, sy, 1).translate(x, y, z);
+  const FL_KIND = {   // bagsiden vender mod -z (væggen); højst 0,4 dyb
+    saek: () => [[FL_C(0.13, 0.16, 0.3, -0.1, 0.15, 0, 8), 0xd8c49a], [FL_C(0.05, 0.1, 0.06, -0.1, 0.33, 0, 8), 0xc9b281], [FL_C(0.13, 0.16, 0.26, 0.17, 0.13, -0.02, 8), 0xcfb98c], [FL_C(0.05, 0.1, 0.06, 0.17, 0.29, -0.02, 8), 0xbda574]],
+    saekpalle: () => [[FL_B(0.66, 0.1, 0.4, 0, 0.05, 0), 0xb08452], [FL_B(0.66, 0.02, 0.4, 0, 0.11, 0), 0x9a6f40], [FL_S(0.15, -0.16, 0.24, 0, 0.75), 0xe2cfa4], [FL_S(0.15, 0.16, 0.24, 0, 0.75), 0xd6c194], [FL_S(0.15, 0, 0.42, -0.02, 0.75), 0xe8d6ad]],
+    kasse: () => [[FL_B(0.36, 0.3, 0.32, -0.08, 0.15, 0), 0xc89a5e], [FL_B(0.37, 0.04, 0.33, -0.08, 0.2, 0), 0x9a6f40], [FL_B(0.26, 0.22, 0.26, 0.1, 0.41, -0.02), 0xb7884e], [FL_B(0.27, 0.03, 0.27, 0.1, 0.45, -0.02), 0x8a5f34]],
+    tonde: () => [[FL_C(0.17, 0.15, 0.52, 0, 0.26, 0, 12), 0x8a5a30], [FL_C(0.175, 0.175, 0.04, 0, 0.1, 0, 12), 0x3a3634], [FL_C(0.175, 0.175, 0.04, 0, 0.42, 0, 12), 0x3a3634], [FL_C(0.12, 0.12, 0.01, 0, 0.525, 0, 12), 0x6e4524]],
+    palle: () => [[FL_B(0.7, 0.1, 0.4, 0, 0.05, 0), 0xb08452], [FL_B(0.7, 0.1, 0.4, 0, 0.15, 0), 0xa47a48], [FL_B(0.3, 0.26, 0.3, -0.18, 0.33, 0), 0xc89a5e], [FL_B(0.3, 0.26, 0.3, 0.17, 0.33, 0), 0xd2a66a]],
+    plante: () => [[FL_C(0.14, 0.1, 0.24, 0, 0.12, 0, 10), 0xb5643a], [FL_C(0.13, 0.13, 0.02, 0, 0.24, 0, 10), 0x4a3322], [FL_S(0.13, 0, 0.42, 0, 1.3), 0x4f8f36], [FL_S(0.1, 0.08, 0.56, 0.03), 0x58983a], [FL_S(0.09, -0.07, 0.6, -0.02), 0x3f7a2c]],
+    lampe: () => [[FL_C(0.12, 0.14, 0.04, 0, 0.02, 0, 10), 0x2b2b30], [FL_C(0.02, 0.02, 1.05, 0, 0.55, 0, 6), 0x2b2b30], [FL_C(0.07, 0.17, 0.18, 0, 1.12, 0, 12), 0xf0d9a6], [FL_S(0.05, 0, 1.06, 0), 0xfff2c0]],
+    tavle: () => [[FL_B(0.04, 1.1, 0.04, -0.3, 0.55, -0.12), 0x6e4524], [FL_B(0.04, 1.1, 0.04, 0.3, 0.55, -0.12), 0x6e4524], [FL_B(0.66, 0.5, 0.03, 0, 0.86, -0.1), 0x8a5f34], [FL_B(0.58, 0.42, 0.01, 0, 0.86, -0.08), 0x2e4a3a], [FL_B(0.4, 0.02, 0.005, -0.02, 0.98, -0.072), 0xf2efe6], [FL_B(0.28, 0.02, 0.005, -0.08, 0.9, -0.072), 0xf2efe6], [FL_B(0.34, 0.02, 0.005, 0.0, 0.82, -0.072), 0xf2efe6], [FL_B(0.12, 0.08, 0.005, 0.18, 0.72, -0.072), 0xf6c630]],
+    tondestak: () => { const L = (x, y) => [[new T.CylinderGeometry(0.16, 0.16, 0.46, 12).rotateZ(Math.PI / 2).translate(x, y, 0), 0x8a5a30], [new T.CylinderGeometry(0.165, 0.165, 0.03, 12).rotateZ(Math.PI / 2).translate(x - 0.14, y, 0), 0x3a3634], [new T.CylinderGeometry(0.165, 0.165, 0.03, 12).rotateZ(Math.PI / 2).translate(x + 0.14, y, 0), 0x3a3634]]; return [[FL_B(0.08, 0.08, 0.36, -0.36, 0.04, 0), 0x6e4524], [FL_B(0.08, 0.08, 0.36, 0.36, 0.04, 0), 0x6e4524], ...L(-0.17, 0.24), ...L(0.17, 0.24), ...L(0, 0.52)]; },
+    saekstak: () => [[FL_B(0.7, 0.1, 0.4, 0, 0.05, 0), 0xb08452], ...[[-0.2, 0.2], [0.2, 0.2], [0, 0.36]].map(([x, y], i) => [FL_S(0.17, x, y, 0, 0.6).scale(1, 1, 0.9), [0xe2cfa4, 0xd6c194, 0xe8d6ad][i]]), ...[[-0.2, 0.2], [0.2, 0.2]].map(([x, y]) => [FL_S(0.15, x * 0.9, y + 0.28, -0.04, 0.6), 0xdcc79b])],
+    vaerktoej: () => [[FL_B(0.7, 0.6, 0.03, 0, 0.9, -0.15), 0xb08452], [FL_B(0.05, 0.6, 0.05, -0.3, 0.3, -0.14), 0x8a5f34], [FL_B(0.05, 0.6, 0.05, 0.3, 0.3, -0.14), 0x8a5f34], [FL_B(0.04, 0.3, 0.02, -0.2, 0.92, -0.125), 0x6a6e75], [FL_B(0.12, 0.05, 0.025, -0.2, 1.06, -0.125), 0x3a3634], [FL_B(0.03, 0.34, 0.02, 0, 0.9, -0.125), 0xd9463b], [FL_B(0.1, 0.1, 0.02, 0.18, 0.98, -0.125), 0x6a6e75], [FL_B(0.04, 0.22, 0.02, 0.18, 0.83, -0.125), 0x6e4524], [FL_B(0.66, 0.05, 0.2, 0, 0.6, -0.06), 0x9a6f40]]
+  };
+  const FL_ZONE = {
+    bryghus: ['saekstak', 'vaerktoej', 'saek', 'saekpalle', 'kasse', 'lampe', 'tavle', 'saek', 'tonde', 'plante', 'kasse', 'saekpalle', 'lampe'],
+    destil: ['tonde', 'vaerktoej', 'kasse', 'tavle', 'lampe', 'palle', 'tonde', 'plante', 'kasse', 'tonde', 'lampe'],
+    romhal: ['saekstak', 'tonde', 'tondestak', 'plante', 'kasse', 'lampe', 'tavle', 'tonde', 'saek', 'plante', 'palle'],
+    fadlager: ['tondestak', 'palle', 'lampe', 'tonde', 'tondestak', 'vaerktoej', 'kasse', 'tondestak', 'tonde', 'tavle', 'lampe', 'palle', 'tondestak', 'kasse'],
+    smagehus: ['plante', 'lampe', 'tonde', 'plante', 'tavle', 'lampe', 'plante', 'tonde', 'plante', 'lampe'],
+    butikhus: ['plante', 'kasse', 'lampe', 'palle', 'plante', 'tavle', 'kasse', 'lampe', 'plante'],
+    bar: ['plante', 'lampe', 'tonde', 'plante', 'lampe', 'tonde']
+  };
+  function fyldSync() {
+    if (!scene || !bridge || !bridge.SECTIONS) return;
+    const objs = bridge.objs(), doors = bridge.doors ? bridge.doors() : [];
+    const zones = bridge.SECTIONS.map(s => ({ id: s.id, zi: bridge.zoneInfo(s.id) })).filter(z => z.zi && z.zi.built && z.id !== 'yard');
+    const occ = new Set(); objs.forEach(o => { const f = bridge.fpo(o); for (let i = 0; i < f.w; i++) for (let j = 0; j < f.h; j++) occ.add((o.c + i) + ',' + (o.r + j)); });
+    if (MK.spot) { occ.add(MK.spot.c + ',' + MK.spot.r); occ.add(MK.spot.c + ',' + (MK.spot.r + 1)); occ.add((MK.spot.c + 1) + ',' + MK.spot.r); }
+    const sig = JSON.stringify([zones.map(z => [z.id, z.zi.lv, z.zi.rect]), [...occ].sort(), doors.map(d => d.in)]);
+    if (sig === FL.sig) return;
+    FL.sig = sig;
+    if (FL.grp) { scene.remove(FL.grp); disposeTree(FL.grp); }
+    const grp = FL.grp = new T.Group(); grp.userData.keep = true; scene.add(grp);
+    const nearDoor = (c, r) => doors.some(d => Math.abs(d.in[0] - c) + Math.abs(d.in[1] - r) <= 1 || (d.out && Math.abs(d.out[0] - c) + Math.abs(d.out[1] - r) <= 1));
+    const use = {};   // slags → [[x, y, z, ry]]
+    zones.forEach(({ id, zi }) => {
+      const R = zi.rect, list = FL_ZONE[id] || ['kasse', 'plante', 'lampe'], n = 2 + (zi.lv || 1) * 2 + Math.floor((R.w + R.h) / 4);
+      const ok = (c, r) => !occ.has(c + ',' + r) && !nearDoor(c, r);
+      const slots = [], E = 0.27, c1 = R.c + R.w - 1, r1 = R.r + R.h - 1;
+      // hjørner først, derefter hvert 2. felt langs væggene (bagvæggen mod nord og vest først)
+      [[R.c, R.r, -E, -E, 0], [c1, R.r, E, -E, -Math.PI / 2], [R.c, r1, -E, E, Math.PI / 2], [c1, r1, E, E, Math.PI]].forEach(s => slots.push(s));
+      for (let c = R.c + 2; c < c1 - 1; c += 2) slots.push([c, R.r, 0, -E, 0]);
+      for (let r = R.r + 2; r < r1 - 1; r += 2) slots.push([R.c, r, -E, 0, Math.PI / 2]);
+      for (let r = R.r + 2; r < r1 - 1; r += 2) slots.push([c1, r, E, 0, -Math.PI / 2]);
+      for (let c = R.c + 2; c < c1 - 1; c += 2) slots.push([c, r1, 0, E, Math.PI]);
+      let k = 0;
+      slots.forEach(([c, r, ox, oz, ry]) => {
+        if (k >= n || !ok(c, r)) return;
+        const kind = list[k++ % list.length], corner = ox && oz, jit = ((c * 7 + r * 13) % 5 - 2) * 0.06;
+        (use[kind] = use[kind] || []).push([wx(c) + 0.5 + ox * (corner ? 0.75 : 1), floorY(c, r), wz(r) + 0.5 + oz * (corner ? 0.75 : 1), ry + (corner ? (ry === 0 || ry === Math.PI ? 0.4 : -0.4) * (ry === Math.PI ? -1 : 1) : jit)]);
+      });
+    });
+    const mat = MAT.flPynt || (MAT.flPynt = enhance(new T.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.85 }), { ao: false }));
+    const m4 = new T.Matrix4(), q = new T.Quaternion(), up = V3(0, 1, 0);
+    Object.entries(use).forEach(([kind, pts]) => {
+      const geo = FLG['k' + kind] || (FLG['k' + kind] = flGeo(FL_KIND[kind]()));
+      const im = new T.InstancedMesh(geo, mat, pts.length); im.castShadow = true; im.receiveShadow = true; im.userData.keep = true;
+      pts.forEach(([x, y, z, ry], i) => { q.setFromAxisAngle(up, ry); im.setMatrixAt(i, m4.compose(V3(x, y, z), q, V3(1.15, 1.15, 1.15))); });
+      im.computeBoundingSphere(); grp.add(im);
+    });
+  }
+  // pr. billede: rollemærker over de ansatte og et kort ✅, når en ansat er nået hen til sin nye opgave
+  function tickFL(t) {
+    if (!bridge || !scene) return;
+    if (FL.grp) FL.grp.visible = !(bridge.isPlacing && bridge.isPlacing());
+    if (t >= FL.poll && bridge.staff) {
+      FL.poll = t + 0.5;
+      const prev = FL.info; FL.info = new Map(bridge.staff().map(s => [s.id, s]));
+      people.forEach(p => {
+        if (p.staffId == null) return;
+        const a = prev.get(p.staffId), b = FL.info.get(p.staffId);
+        if (a && b && (a.w !== b.w || a.task !== b.task)) { p.flGo = { t0: t, walk: false }; p.path = []; p.wait = 0; p.face = null; }   // ny arbejdsplads/opgave: gå straks
+      });
+    }
+    const im = flBadgeMesh(), m4 = new T.Matrix4(), tile = im.geometry.attributes.aTile, zm = view.zoom || 1, s = Math.max(0.3, Math.min(0.55, 0.42 / Math.sqrt(zm)));
+    let n = 0;
+    people.forEach(p => {
+      if (p.staffId == null) return;
+      const ud = p.g.userData, G0 = p.flGo;
+      if (G0) {
+        if (p.path.length) G0.walk = true;
+        else if (G0.walk || t - G0.t0 > 2.5) { sayIcon(p, t, '✅'); p.flGo = null; }
+        if (p.flGo && t - G0.t0 > 30) p.flGo = null;
+      }
+      if (n >= 24 || !p.g.visible || (ud.react && ud.react.visible) || (ud.mkIc && ud.mkIc.visible)) return;
+      const inf = FL.info.get(p.staffId), i = FL.idx[inf && inf.ic] != null ? FL.idx[inf.ic] : FL_IC.length - 1;
+      tile.setXY(n, (i % 4) * 0.25, 0.75 - Math.floor(i / 4) * 0.25);
+      m4.compose(V3(p.g.position.x, p.g.position.y + 1.38, p.g.position.z), camera.quaternion, V3(s, s, s)); im.setMatrixAt(n, m4); n++;
+    });
+    im.count = n; im.visible = n > 0; im.instanceMatrix.needsUpdate = true; tile.needsUpdate = true;
+  }
+
   // ------------------------------------------------------------------ løkke
   function loop() {
     if (!running) return;
@@ -5049,7 +5398,10 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     tickLife(t, dt);
     tickTrucks(t, dt); tickTruckWait(t, dt);
     tickMkt(t);   // F22-MARK3D
+    tickFL(t);   // F22-LIV
     qualityTick(performance.now());
+    sambTick(performance.now());   // F22-YDELSE
+    instTick();   // F22-YDELSE
     renderer.render(scene, camera);
     placeBadges();
     QA.lastCpu = performance.now() - c0;
@@ -5100,7 +5452,7 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
     scene.add(sun); scene.add(sun.target); sunL = sun; sun.shadow.camera.layers.enable(1);   // lag 1 = skygge-stedfortrædere (3D-grafikeren 4)
     const fill = new T.DirectionalLight(0xc4d8ff, 0.5); fill.position.set(14, 9, 2); scene.add(fill); DL.fill = fill;
-    ['static', 'zones', 'objs', 'pipes', 'place', 'people', 'critters', 'brand'].forEach(k => { groups[k] = new T.Group(); scene.add(groups[k]); });
+    ['static', 'zones', 'objs', 'pipes', 'place', 'people', 'critters', 'brand', 'samb'].forEach(k => { groups[k] = new T.Group(); scene.add(groups[k]); });   // samb: F22-YDELSE
     groups.static.add(freezeTree(proxyShadows(buildStatic())));
     initLife();
     dagslysStart();   // 2.2 I3
@@ -5336,7 +5688,11 @@ float vn(vec2 p) { return texture2D(uNoise, p * 0.125).r; }
     cheer(sec = 2.5) { cheerUntil = lastPeopleT + sec; },
     // Lastbil ved levering ('delivery'), eksport ('export') og grossistsalg ('grossist'). Kø med loft, så mange kald ikke giver kaos (3D-grafikeren 3)
     truck(kind) { truckCall(kind); },
+    livInfo() { if (!renderer) return null; const r = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }, L = []; scene.traverse(o => { if (o.userData.fl && o.visible) L.push(o); }); const med = r(); L.forEach(o => { o.visible = false; }); const vB = FL.badge && FL.badge.visible, vG = FL.grp && FL.grp.visible; if (FL.badge) FL.badge.visible = false; if (FL.grp) FL.grp.visible = false; const uden = r(); L.forEach(o => { o.visible = true; }); if (FL.badge) FL.badge.visible = vB; if (FL.grp) FL.grp.visible = vG; return { med, uden, maskinliv: L.length, maerker: FL.badge ? FL.badge.count : 0, pynt: FL.grp ? FL.grp.children.map(c => c.count) : [] }; },   // F22-LIV: test (draw calls med/uden)
     mkInfo() { if (!renderer || !MK.g) return null; const r = () => { renderer.render(scene, camera); return [renderer.info.render.calls, renderer.info.render.triangles]; }, med = r(); MK.g.visible = false; const uden = r(); MK.g.visible = true; return { spot: MK.spot && [MK.spot.c, MK.spot.r], gate: MK.gate, info: MK.info, flagY: MK.flagY, med, uden, plakat: !!(MK.poster && MK.poster.visible), label: !!(MK.lbl && MK.lbl.visible) }; },   // F22-MARK3D: test (draw calls med/uden marketing-pynten)
+    // F22-YDELSE: samlet tegning af maskinerne. samb(false) slår den fra (som før), samb(true) til; uden argument kun status
+    samb(on) { if (on !== undefined) { SAMB.on = !!on; SAMB.dirty = true; SAMB.t = -1e9; if (!on) sambClear(); } return { on: SAMB.on, meshes: SAMB.meshes.length, roots: SAMB.roots.length, ude: SAMB.roots.filter(R => !R.on).length, dele: SAMB.roots.reduce((a, R) => a + R.src.length, 0), ms: SAMB.ms }; },
+    inst(on) { if (on !== undefined) { INSTG.on = !!on; INSTG.n = 0; instTick(); } return { on: INSTG.on, blobs: INSTG.bl.length, gloed: INSTG.gl.length }; },   // F22-YDELSE
     get quality() { return QA.lv; },
     get cpu() { return QA.lastCpu; }, get livMs() { return LV.ms || 0; },   // 2.2 I2: billedtid i ms (til måling før/efter)
     get renderer() { return renderer; },

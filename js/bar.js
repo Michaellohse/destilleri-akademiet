@@ -27,7 +27,7 @@
 
   const G = () => J().G();
   const now = () => J().now();
-  const st = () => { const g = G(); g.bar = g.bar || { n: 0, list: [], aaben: {}, glas: 0, sendt: 0, set: 0, oms: 0, next: 0, intro: false }; g.bar.aaben = g.bar.aaben || {}; g.bar.list = g.bar.list || []; return g.bar; };
+  const st = () => { const g = G(); g.bar = g.bar || { n: 0, list: [], aaben: {}, glas: 0, sendt: 0, set: 0, oms: 0, next: 0, intro: false }; g.bar.aaben = g.bar.aaben || {}; g.bar.list = g.bar.list || []; if (!Number.isFinite(g.bar.n)) { g.bar.n = 0; g.bar.list.forEach(e => { if (!Number.isFinite(e.id)) e.id = ++g.bar.n; else g.bar.n = Math.max(g.bar.n, e.id); }); }   /* F22: testspil=alt manglede n → NaN-id'er, 3D lavede nye figurer hele tiden */ return g.bar; };
   const erOel = sku => String(sku).startsWith('beer');
   const glasPr = sku => erOel(sku) ? BAR_OEK.glasOel : BAR_OEK.glasSprit;
   const on3d = () => DA.tab === 'build' && !!document.querySelector('.iso3d') && window.Scene3D && Scene3D.barGaester;
